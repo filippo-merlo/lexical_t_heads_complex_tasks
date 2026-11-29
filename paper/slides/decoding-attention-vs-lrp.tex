@@ -216,8 +216,8 @@ Attention from the last token to each part of the prompt:
 \item \textbf{\Sel}: rank heads on \Dr\ and some of these parts, average the ranks, keep the top $N$.
       The parts are chosen by patching on held-out items (e.g.\ DBTSPL per task).
 \end{itemize}
-\takeaway{\small Heads that \emph{look at} the words that define the task and \emph{decode} a task word.
-Choosing the combination costs a patched screen (13.6 GPU-h).}
+\takeaway{\small Heads that \emph{look at} the words that define the task and \emph{decode} a task word.\\
+Choosing the combination for one set size takes a patched screen: $\approx$3.1 GPU-h at 40 heads.}
 \end{frame}
 
 % =====================================================================
