@@ -12,7 +12,6 @@
 %    LRP-Combined, D in 4 of 14 ........ paper/tables/design_lrp_screen.tex, doc Sec. 5.8
 %    Pham frame x aggregation (20) ..... results/rebuild/pham_frame/pham_summary.csv
 %    raw mean at every size ............ results/rebuild/lrp_raw_n/compare.csv
-%    J-T, J-answer ..................... results/rebuild/jdec/compare.csv
 %    costs ............................. localization-patching-choices.tex, Table "Cost"
 %    word list ......................... results/rebuild/additions/fold1/word_lists.json
 %  Compile with Tectonic from this folder:  tectonic decoding-attention-vs-lrp.tex
@@ -372,41 +371,19 @@ as an automatic frame.}
 \end{frame}
 
 % =====================================================================
-\begin{frame}{Next: use the J-lens to read the heads, not to pick them}
-\begin{columns}[T]
-\column{0.42\textwidth}
-\textbf{Not as a stand-in for the gradient}\\[4pt]
-\small
-I replaced AttnLRP's backward pass by the J-lens (the Jacobian of the layers above the head,
-averaged over WikiText), towards the task words or towards the answer:\\[6pt]
-\centering
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Shared & 20 & 40 \\
-\midrule
-J, task words & 0.17 & 0.28 \\
-J, answer & 0.14 & 0.22 \\
-\LRPT & 0.31 & 0.58 \\
-\bottomrule
-\end{tabular}
+\begin{frame}{Next: use the J-lens to read the heads relevance finds}
+Relevance tells which heads matter and which instruction words they read from.
+The J-lens (J-head) reads what a head \emph{writes}: its output mapped through the layers that follow it.
 
-\vspace{4pt}
-\raggedright
-The exact backward pass matters for selection.
-
-\column{0.54\textwidth}
-\textbf{As a reader of the heads relevance finds}\\[4pt]
-\small
-\begin{itemize}\spaced
+\vspace{0.8em}
+\begin{itemize}\setlength{\itemsep}{0.9em}
 \item \textbf{What does each head write?} J-head decodings of its task-mean output,
       against other tasks and plain text (already computed for every head and task, on half the items).
-\item \textbf{Reading vs writing.} Relevance says which instruction words a head reads from;
-      J-head says what it writes. Do the heads that read \emph{opposite} or \emph{capital}
-      write the operation, the type of answer, or the answer?
+\item \textbf{Reading vs writing.} Do the heads that read \emph{opposite} or \emph{capital}
+      write the operation, the type of answer, or the answer itself?
 \item \textbf{Roles across tasks.} Does a head keep one role on all 14 tasks
       (e.g.\ writing the operation vs.\ copying the query)?
 \end{itemize}
-\end{columns}
 \takeaway{Relevance to find the heads, the J-lens to say what they carry.}
 \end{frame}
 
