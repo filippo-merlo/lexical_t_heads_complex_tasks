@@ -1,0 +1,45 @@
+scope,n,rule,combination,task,control,random,max_modal_share
+per task,20,D(R1) + C,,0.238,0.015,0.028,0.175
+per task,20,D + C,,0.33,0.015,,0.206
+per task,20,D(R1),,0.204,0.021,,0.224
+per task,20,D,,0.244,0.024,0.021,
+per task,20,T,,0.308,0.039,0.027,
+per task,20,LRP-T,,0.533,0.041,0.036,
+per task,20,Causal,,0.325,0.035,0.019,
+per task,20,Causal - gen.,,0.397,0.031,0.029,
+per task,20,Combined,DBTSPL,0.423,0.036,0.024,
+per task,40,D(R1) + C,,0.328,0.011,0.038,0.405
+per task,40,D + C,,0.366,0.01,,0.41
+per task,40,D(R1),,0.269,0.014,,0.35
+per task,40,D,,0.332,0.018,0.039,
+per task,40,T,,0.463,0.048,0.069,
+per task,40,LRP-T,,0.696,0.026,0.07,
+per task,40,Causal,,0.409,0.038,0.055,
+per task,40,Causal - gen.,,0.481,0.039,0.075,
+per task,40,Combined,DBTSPL,0.638,0.027,0.077,
+shared,20,D(R1) + C,,0.296,0.02,0.035,0.22
+shared,20,D + C,,0.328,0.027,,0.28
+shared,20,D(R1),,0.155,0.02,,0.179
+shared,20,D,,0.18,0.017,0.032,
+shared,20,T,,0.224,0.04,0.012,
+shared,20,LRP-T,,0.315,0.092,0.015,
+shared,20,Causal,,0.317,0.036,0.01,
+shared,20,Causal - gen.,,0.396,0.04,0.025,
+shared,20,Combined,DBTPL/DBTML,0.471,0.059,0.027,
+shared,20,LRP-Combined,BT/DBTSP,0.434,0.055,0.016,
+shared,20,LRP-T (raw mean),,0.508,0.029,0.014,
+shared,20,J-T,,0.166,0.026,0.014,
+shared,20,J-answer,,0.142,0.057,0.009,
+shared,40,D(R1) + C,,0.425,0.016,0.024,0.65
+shared,40,D + C,,0.362,0.012,,0.59
+shared,40,D(R1),,0.218,0.011,,0.508
+shared,40,D,,0.247,0.012,0.03,
+shared,40,T,,0.413,0.036,0.033,
+shared,40,LRP-T,,0.576,0.03,0.101,
+shared,40,Causal,,0.504,0.05,0.044,
+shared,40,Causal - gen.,,0.561,0.029,0.073,
+shared,40,Combined,DBTM,0.622,0.032,0.068,
+shared,40,LRP-Combined,BT,0.605,0.027,0.086,
+shared,40,LRP-T (raw mean),,0.583,0.019,0.115,
+shared,40,J-T,,0.275,0.02,0.067,
+shared,40,J-answer,,0.22,0.026,0.044,

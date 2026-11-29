@@ -1,0 +1,13 @@
+set,scope,n,task,control,random,tasks_folds
+DC20,per task,20,0.33,0.015,--,28
+DC40,per task,40,0.366,0.01,--,28
+r1D20,per task,20,0.204,0.021,--,28
+r1D40,per task,40,0.269,0.014,--,28
+r1DC20,per task,20,0.238,0.015,0.028,28
+r1DC40,per task,40,0.328,0.011,0.038,28
+shared_DC20,shared,20,0.328,0.027,--,28
+shared_DC40,shared,40,0.362,0.012,--,28
+shared_r1D20,shared,20,0.155,0.02,--,28
+shared_r1D40,shared,40,0.218,0.011,--,28
+shared_r1DC20,shared,20,0.296,0.02,0.035,28
+shared_r1DC40,shared,40,0.425,0.016,0.024,28

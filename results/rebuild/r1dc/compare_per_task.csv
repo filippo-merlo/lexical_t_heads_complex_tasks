@@ -1,0 +1,57 @@
+scope,n,task,D(R1) + C,D + C,D(R1),D,Combined,LRP-T
+per task,20,antonym,0.06,0.199,0.0,0.171,0.508,0.557
+per task,20,synonym,0.053,0.122,0.048,0.189,0.393,0.379
+per task,20,singular-plural,0.627,0.736,0.146,0.225,0.643,0.646
+per task,20,present-past,0.051,0.254,0.019,0.0,0.109,0.376
+per task,20,country-capital,0.613,0.6,0.785,0.813,0.873,0.979
+per task,20,country-currency,0.351,0.359,0.06,0.187,0.627,0.603
+per task,20,landmark-country,0.395,0.664,0.837,0.873,0.814,0.878
+per task,20,park-country,0.388,0.465,0.564,0.344,0.641,0.831
+per task,20,product-company,0.656,0.708,0.392,0.589,0.829,0.88
+per task,20,next_item,0.0,0.0,0.0,0.0,0.002,0.028
+per task,20,prev_item,0.0,0.0,0.0,0.0,0.035,0.08
+per task,20,english-french,0.001,0.165,0.0,0.0,0.049,0.295
+per task,20,english-german,0.014,0.019,0.0,0.0,0.027,0.325
+per task,20,english-spanish,0.126,0.324,0.0,0.021,0.376,0.599
+per task,40,antonym,0.411,0.361,0.092,0.196,0.551,0.676
+per task,40,synonym,0.066,0.319,0.049,0.248,0.568,0.629
+per task,40,singular-plural,0.688,0.704,0.364,0.485,0.878,0.897
+per task,40,present-past,0.038,0.327,0.143,0.139,0.596,0.716
+per task,40,country-capital,0.356,0.527,0.666,0.666,0.958,0.98
+per task,40,country-currency,0.488,0.516,0.124,0.189,0.729,0.618
+per task,40,landmark-country,0.234,0.303,0.938,0.947,0.905,0.948
+per task,40,park-country,0.473,0.35,0.654,0.692,0.876,0.825
+per task,40,product-company,0.67,0.636,0.575,0.72,0.853,0.897
+per task,40,next_item,0.017,0.012,0.0,0.0,0.066,0.129
+per task,40,prev_item,0.018,0.014,0.0,0.0,0.133,0.205
+per task,40,english-french,0.195,0.205,0.014,0.049,0.55,0.701
+per task,40,english-german,0.411,0.363,0.009,0.05,0.48,0.669
+per task,40,english-spanish,0.53,0.488,0.135,0.265,0.785,0.855
+shared,20,antonym,0.052,0.052,0.0,0.0,0.266,0.052
+shared,20,synonym,0.074,0.069,0.034,0.026,0.419,0.357
+shared,20,singular-plural,0.508,0.608,0.0,0.0,0.755,0.195
+shared,20,present-past,0.175,0.237,0.0,0.0,0.701,0.263
+shared,20,country-capital,0.809,0.875,0.592,0.689,0.954,0.868
+shared,20,country-currency,0.38,0.413,0.139,0.115,0.587,0.188
+shared,20,landmark-country,0.802,0.837,0.49,0.699,0.767,0.673
+shared,20,park-country,0.595,0.665,0.387,0.415,0.779,0.749
+shared,20,product-company,0.712,0.743,0.532,0.569,0.805,0.718
+shared,20,next_item,0.017,0.023,0.0,0.0,0.041,0.0
+shared,20,prev_item,0.0,0.019,0.0,0.0,0.0,0.0
+shared,20,english-french,0.004,0.015,0.0,0.0,0.059,0.108
+shared,20,english-german,0.0,0.0,0.0,0.0,0.013,0.019
+shared,20,english-spanish,0.015,0.034,0.0,0.0,0.447,0.219
+shared,40,antonym,0.243,0.112,0.0,0.0,0.677,0.447
+shared,40,synonym,0.122,0.065,0.015,0.021,0.373,0.395
+shared,40,singular-plural,0.708,0.563,0.033,0.124,0.869,0.874
+shared,40,present-past,0.278,0.15,0.0,0.0,0.866,0.893
+shared,40,country-capital,0.846,0.843,0.636,0.617,0.985,0.991
+shared,40,country-currency,0.603,0.56,0.226,0.316,0.656,0.692
+shared,40,landmark-country,0.913,0.938,0.88,0.916,0.831,0.932
+shared,40,park-country,0.735,0.735,0.587,0.708,0.862,0.913
+shared,40,product-company,0.81,0.783,0.66,0.723,0.867,0.916
+shared,40,next_item,0.128,0.093,0.015,0.022,0.188,0.045
+shared,40,prev_item,0.207,0.086,0.0,0.012,0.28,0.057
+shared,40,english-french,0.089,0.049,0.003,0.002,0.371,0.326
+shared,40,english-german,0.054,0.011,0.0,0.0,0.194,0.114
+shared,40,english-spanish,0.211,0.073,0.0,0.003,0.693,0.468
