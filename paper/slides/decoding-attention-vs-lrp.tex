@@ -1,0 +1,438 @@
+% =====================================================================
+%  Short talk for an author of the AttnLRP head-selection work
+%  (Pham et al., 2026): the word lists (TF-IDF) and the attention to the
+%  instruction (Combined), how close this is to their relevance score,
+%  what happened when LRP-T was run, and the J-lens as the next step.
+%  Built from paper/head-sets-simple-design.tex and
+%  paper/localization-patching-choices.tex; the long and short decks of
+%  this folder hold everything left out here.
+%  Numbers copied from:
+%    plot, T, D, Causal, Yang terms .... paper/tables/design_ladder.tex
+%    controls, random sets ............. paper/tables/design_controls.tex
+%    LRP-Combined, D in 4 of 14 ........ paper/tables/design_lrp_screen.tex, doc Sec. 5.8
+%    Pham frame x aggregation (20) ..... results/rebuild/pham_frame/pham_summary.csv
+%    raw mean at every size ............ results/rebuild/lrp_raw_n/compare.csv
+%    J-T, J-answer ..................... results/rebuild/jdec/compare.csv
+%    costs ............................. localization-patching-choices.tex, Table "Cost"
+%    word list ......................... results/rebuild/additions/fold1/word_lists.json
+%  Compile with Tectonic from this folder:  tectonic decoding-attention-vs-lrp.tex
+% =====================================================================
+\documentclass[aspectratio=169,11pt,xcolor=table]{beamer}
+
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\scriptsize\color{gray}\insertframenumber\hspace{1.2em}\vspace{0.6em}}
+\setbeamertemplate{itemize items}{\textbullet}
+\setbeamertemplate{itemize subitem}{\textendash}
+
+\usepackage{booktabs,array,amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ---- colours (same as the other decks) --------------------------------
+\definecolor{ink}{HTML}{222222}
+\definecolor{accent}{HTML}{1F6FB2}
+\definecolor{soft}{HTML}{F2F4F7}
+\definecolor{cYangJ}{HTML}{EDA100}
+\definecolor{cD}{HTML}{E87BA4}
+\definecolor{cSel}{HTML}{1BAF7A}
+\definecolor{cCaus}{HTML}{EB6834}
+\definecolor{cLRP}{HTML}{9B2D6F}
+\definecolor{cBOS}{HTML}{B8B8B8}
+\definecolor{cTask}{HTML}{F4B942}
+\definecolor{cOther}{HTML}{F6D7B0}
+\definecolor{cQuery}{HTML}{9CC3E6}
+\definecolor{cMark}{HTML}{C79BD8}
+\definecolor{cStop}{HTML}{CFE8C4}
+\definecolor{cPunct}{HTML}{A8DCD1}
+\definecolor{cLast}{HTML}{F08A80}
+\definecolor{acc}{HTML}{1BAF7A}
+
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+
+\newcommand{\takeaway}[1]{\vfill
+  \begin{beamercolorbox}[wd=\textwidth,sep=6pt]{takeaway}#1\end{beamercolorbox}}
+\setbeamercolor{takeaway}{bg=soft,fg=ink}
+\newcommand{\gnote}[1]{{\footnotesize\color{gray}#1}}
+\newcommand{\spaced}{\setlength{\itemsep}{0.55em}}
+\tikzset{att/.style={-{Latex[length=1.8mm]},draw=cLRP}}
+
+\newcommand{\cv}[1]{\pgfmathtruncatemacro{\cvshade}{#1*70}\edef\cvcmd{\noexpand\cellcolor{acc!\cvshade!white}}\cvcmd#1}
+\newcommand{\Sel}{\textcolor{cSel}{\textbf{Combined}}}
+\newcommand{\Causal}{\textcolor{cCaus}{Causal}}
+\newcommand{\LRPT}{\textcolor{cLRP}{\textbf{LRP-T}}}
+\newcommand{\Tr}{\textcolor{cLRP}{T}}
+\newcommand{\Dr}{\textcolor{cD}{\textbf{D}}}
+\newcommand{\nl}{\textbackslash n}
+\newcommand{\tok}[2]{\tikz[baseline=(t.base)]\node[fill=#1,rounded corners=2pt,inner sep=1.8pt,font=\ttfamily\footnotesize](t){\strut #2};}
+
+\title{Finding task heads by what they decode and where they attend}
+\subtitle{and what changed when I tried AttnLRP head selection\\[3pt]
+\small Llama-3.1-8B-Instruct, 14 simple tasks}
+\author{Filippo Merlo}
+\date{November 2026}
+
+\begin{document}
+
+% =====================================================================
+\begin{frame}
+\titlepage
+\end{frame}
+
+% =====================================================================
+\begin{frame}{The question: which few heads carry the task?}
+\begin{columns}[c]
+\column{0.53\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item The mean outputs of a few attention heads, patched into a prompt that names no task,
+      can \textbf{trigger} the task.
+\item Two published ways to find them:
+  \begin{itemize}
+  \item \textbf{causal score} (Davidson et al., 2025): one patched pass per head and prompt,
+        $\approx$61{,}000 per task here;
+  \item \textbf{lexical task heads} (Yang et al., 2026): decoded tokens match \emph{predefined}
+        task terms. Cheap, but few items triggered.
+  \end{itemize}
+\item \textbf{My question:} can they be found from \emph{unpatched} forward passes,
+      about as well as by the causal score?
+\end{itemize}
+
+\column{0.43\textwidth}
+\centering
+\textbf{\small How a set of heads is tested}\\[5pt]
+\begin{tikzpicture}[
+  box/.style={draw=gray!60,rounded corners=3pt,fill=soft,align=left,font=\footnotesize,inner sep=4pt,text width=4.9cm},
+  arr/.style={-{Latex[length=2.2mm]},thick,accent}]
+\node[box](a){\textbf{1.} Prompts that give the task: store each head's \emph{mean} output};
+\node[box,below=0.35cm of a](b){\textbf{2.} Zero-shot prompt, no task: \texttt{\ Japan:}};
+\node[box,below=0.35cm of b,fill=cSel!15](c){\textbf{3.} Replace the heads' outputs by their means: \texttt{Tokyo}?};
+\draw[arr](a)--(b); \draw[arr](b)--(c);
+\end{tikzpicture}
+\end{columns}
+
+\vfill
+\gnote{14 tasks of Yang et al.\ (2026). Sets of 10--120 heads, found on one half of the items, tested on the other;
+one set per task, or one set for all 14 tasks (\emph{shared}).}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Idea 1: a word list for each task, from what heads decode}
+\centering
+\begin{tikzpicture}[
+  stp/.style={draw=gray!60,rounded corners=3pt,fill=soft,align=center,font=\footnotesize,
+               text width=2.75cm,minimum height=1.05cm},
+  arr/.style={-{Latex[length=2.2mm]},thick,accent}]
+\node[stp](a){\textbf{1. Read}\\top 10 \textbf{J-head} tokens of every head, every prompt};
+\node[stp,right=0.35cm of a](b){\textbf{2. Count}\\how often each word is decoded};
+\node[stp,right=0.35cm of b](c){\textbf{3. Score}\\smooth TF-IDF,\\task vs WikiText};
+\node[stp,right=0.35cm of c,fill=cD!20](d){\textbf{4. Keep}\\the top 30\\= the task's list};
+\draw[arr](a)--(b); \draw[arr](b)--(c); \draw[arr](c)--(d);
+\end{tikzpicture}
+
+\vspace{0.2em}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,x=1.5cm,y=-0.27cm]
+\node[anchor=west,font=\small\bfseries] at (-1.1,-1.3){country--capital (top 10)};
+\foreach \w/\s/\b [count=\i] in {city/2.30/0.16,cities/1.77/0.10,country/0.96/0.08,answer/0.67/0.02,
+                                countries/0.73/0.06,town/0.71/0.12,international/0.64/0.12,
+                                geography/0.55/0.05,capital/0.48/0.01,downtown/0.55/0.09}{
+  \node[anchor=east] at (0,\i){\w};
+  \fill[cD!80] (0.05,\i-0.38) rectangle (0.05+\s,\i+0.02);
+  \fill[gray!60] (0.05,\i+0.02) rectangle (0.05+\b,\i+0.38);
+  \node[anchor=west,font=\scriptsize] at (0.08+\s,\i){\s\%};
+}
+\fill[cD!80] (0.2,12.2) rectangle (0.35,12.8); \node[anchor=west,font=\scriptsize] at (0.37,12.5){task prompts};
+\fill[gray!60] (1.75,12.2) rectangle (1.9,12.8); \node[anchor=west,font=\scriptsize] at (1.92,12.5){WikiText};
+\end{tikzpicture}
+
+\column{0.49\textwidth}
+\small
+\textbf{J-head} (Head-JLens): a head's output read through the layers that follow it,
+not straight through the unembedding.
+
+\vspace{0.5em}
+Score $\;s_t\log\dfrac{2\,s_t}{s_t+s_W}$: high when heads decode the word often on the task,
+rarely on other text.
+
+\vspace{0.5em}
+\footnotesize
+\textbf{antonym:} opposite, word, words, opposing, \dots\\
+\textbf{English--French:} french, france, english, paris, \dots
+
+\vspace{0.6em}
+\small
+\Dr\ ranks heads by the share of prompts on which they decode a word of the list.
+\end{columns}
+\vfill
+\raggedright
+\gnote{Shares of (prompt, head) pairs, fold 1. The list also marks the instruction's task words (next slide).}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Idea 2: where the last token attends}
+Attention from the last token to each \textbf{segment} of the prompt:
+
+\vspace{0.5em}
+\centering
+\tok{cBOS}{<bos>}\,\tok{cOther}{Task}\tok{cPunct}{:}\,\tok{cOther}{given}\,\tok{cStop}{the}\,\tok{cTask}{country}\tok{cPunct}{,}\,\tok{cTask}{answer}\,\tok{cStop}{the}\,\tok{cTask}{capital}\,\tok{cStop}{of}\,\tok{cStop}{the}\,\tok{cTask}{country}\tok{cPunct}{.}\,\tok{cMark}{Q:}\,\tok{cQuery}{France}\,\tok{cMark}{\nl A}\tok{cLast}{:}
+
+\vspace{0.4em}
+\footnotesize
+\begin{tabular}{@{}l@{\hspace{0.4em}}l@{\hspace{1.4em}}l@{\hspace{0.4em}}l@{\hspace{1.4em}}l@{\hspace{0.4em}}l@{\hspace{1.4em}}l@{\hspace{0.4em}}l@{}}
+\textbf{B} & all but \tok{cBOS}{<bos>} & \tok{cTask}{T} & \textbf{task words} & \tok{cOther}{O} & other words & \tok{cStop}{S} & stopwords \\[2pt]
+\tok{cPunct}{P} & punctuation & \tok{cMark}{M} & markers & \tok{cQuery}{Q} & query & \tok{cLast}{L} & last token \\
+\end{tabular}
+
+\vspace{0.5em}
+\raggedright
+\begin{columns}[T]
+\column{0.55\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item \textbf{Task words}: instruction tokens that match a word of the task's list.
+\item \textbf{Rule}: rank the heads on each feature, average the ranks, keep the top $N$.
+\item \textbf{Which features?} All 511 combinations of \Dr\ and the 8 segments, screened by patching
+      on the other half of the items: \Sel.
+      At 40 heads: DBTSPL per task, DBTM shared.
+\end{itemize}
+\column{0.41\textwidth}
+\begin{beamercolorbox}[wd=\linewidth,sep=5pt]{takeaway}\footnotesize
+\textbf{Cost.} Once the combination is fixed: $\leq$300 unpatched passes per task ($\approx$19\,s per task and half).\\[3pt]
+Choosing it: the screen of patched runs took \textbf{13.6 GPU-h}; the causal score for all 14 tasks takes $\approx$1.1 GPU-h.
+\end{beamercolorbox}
+\end{columns}
+\takeaway{\small Heads that \emph{look at} the words that define the task and \emph{decode} a task word.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Your head score asks the same question, with relevance}
+\centering
+\begin{tikzpicture}[
+  tk/.style={rounded corners=2pt,inner sep=1.8pt,font=\ttfamily\scriptsize,text height=1.6ex,text depth=0.4ex}]
+\node[tk,fill=cBOS](b){<bos>};
+\node[tk,fill=cOther,right=2pt of b](w1){Task:};
+\node[tk,fill=cOther,right=2pt of w1](w2){given};
+\node[tk,fill=cStop,right=2pt of w2](w3){the};
+\node[tk,fill=cTask,right=2pt of w3](c1){country,};
+\node[tk,fill=cTask,right=2pt of c1](c2){answer};
+\node[tk,fill=cStop,right=2pt of c2](w4){the};
+\node[tk,fill=cTask,right=2pt of w4](c3){capital};
+\node[tk,fill=cStop,right=2pt of c3](w5){of the};
+\node[tk,fill=cTask,right=2pt of w5](c4){country.};
+\node[tk,fill=cMark,right=2pt of c4](w6){Q:};
+\node[tk,fill=cQuery,right=2pt of w6](q){France};
+\node[tk,fill=cMark,right=2pt of q](w7){\nl A};
+\node[tk,fill=cLast,right=0pt of w7](n){:};
+\node[right=4pt of n,font=\scriptsize](y){$\rightarrow$ \texttt{Paris} ($y$)};
+\draw[att,line width=0.6pt] (n.north) to[bend right=24] node[pos=0.5,above,font=\scriptsize,text=cLRP]{$a_{n,j}$} (c1.north);
+\draw[att,line width=0.9pt] (n.north) to[bend right=27] (c2.north);
+\draw[att,line width=1.6pt] (n.north) to[bend right=31] (c3.north);
+\draw[att,line width=0.6pt] (n.north) to[bend right=38] (c4.north);
+\end{tikzpicture}
+
+\vspace{0.6em}
+\small
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{6.9cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+ & Score of a head (last position $n$) & Tokens $j$ \\
+\midrule
+\Tr\ (mine, Idea 2) & $\sum_j a_{n,j}$\quad attention on the tokens & task words from my list \\
+Pham et al.\ (2026) & $\sum_j \max(0,R_{n,j})$,\quad $R_{n,j} = a_{n,j}\,\tilde\partial \ell_y/\tilde\partial a_{n,j}$ & intensional frame, by hand \\
+\LRPT & your score & task words from my list \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\raggedright
+\gnote{$\tilde\partial$: gradient under AttnLRP's rules (Achtibat et al., 2024). Averaged over the identification
+prompts ($\leq$300 per task); $y$: first token of the answer. Arrow widths schematic.}
+\takeaway{\small Same intuition: the heads that matter read the task-defining words. \LRPT\ changes only how
+that reading is weighted: one forward and one backward pass per prompt, no screen.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Result: relevance picks better heads than my combination}
+\centering
+\pgfplotsset{
+  every axis/.style={width=6.9cm,height=4.1cm,
+    xmin=4,xmax=126,ymin=0,ymax=0.8,xtick={10,20,40,60,80,100,120},
+    ytick={0,0.2,0.4,0.6,0.8},grid=major,grid style={gray!20},
+    tick label style={font=\scriptsize},label style={font=\footnotesize},
+    title style={font=\small\bfseries},xlabel={heads in the set ($N$)}},
+  sYJ/.style={cYangJ,thick,mark=square*,mark size=1.3pt},
+  sD/.style={cD,thick,mark=triangle*,mark size=1.7pt},
+  sC/.style={cCaus,thick,mark=triangle*,mark size=1.7pt,mark options={rotate=180}},
+  sT/.style={cLRP!70,thick,dashed,mark=o,mark size=1.6pt,mark options={solid}},
+  sSel/.style={cSel,ultra thick,mark=diamond*,mark size=2.0pt},
+  sLRP/.style={cLRP,ultra thick,mark=x,mark size=2.4pt,mark options={line width=1.2pt}}}
+\pgfplotslegendfromname{lg}\\[1pt]
+\begin{tikzpicture}
+\begin{axis}[title={One set per task},ylabel={accuracy}]
+\addplot[sYJ]  coordinates {(10,0.14)(20,0.17)};
+\addplot[sD]   coordinates {(10,0.20)(20,0.24)(40,0.33)(60,0.37)(80,0.37)(100,0.32)(120,0.26)};
+\addplot[sC]   coordinates {(10,0.25)(20,0.33)(40,0.41)(60,0.46)(80,0.53)(100,0.56)(120,0.61)};
+\addplot[sT]   coordinates {(10,0.22)(20,0.31)(40,0.46)(60,0.51)(80,0.53)(100,0.55)(120,0.58)};
+\addplot[sSel] coordinates {(10,0.24)(20,0.42)(40,0.64)(60,0.67)(80,0.66)(100,0.66)(120,0.67)};
+\addplot[sLRP] coordinates {(10,0.34)(20,0.53)(40,0.70)(60,0.72)(80,0.74)(100,0.74)(120,0.73)};
+\end{axis}
+\end{tikzpicture}\hspace{0.3cm}%
+\begin{tikzpicture}
+\begin{axis}[title={One set for all 14 tasks},yticklabels={},
+  legend to name=lg,legend columns=3,legend cell align=left,
+  legend style={font=\scriptsize,draw=none,/tikz/every even column/.append style={column sep=12pt}}]
+\addplot[sYJ]  coordinates {(10,0.02)(20,0.11)(40,0.19)(60,0.22)(80,0.25)(100,0.25)(120,0.15)};
+\addplot[sD]   coordinates {(10,0.13)(20,0.18)(40,0.25)(60,0.26)(80,0.26)(100,0.23)(120,0.23)};
+\addplot[sC]   coordinates {(10,0.12)(20,0.32)(40,0.50)(60,0.55)(80,0.62)(100,0.65)(120,0.68)};
+\addplot[sT]   coordinates {(10,0.02)(20,0.22)(40,0.41)(60,0.43)(80,0.52)(100,0.56)(120,0.52)};
+\addplot[sSel] coordinates {(10,0.29)(20,0.47)(40,0.62)(60,0.64)(80,0.71)(100,0.72)(120,0.70)};
+\addplot[sLRP] coordinates {(10,0.23)(20,0.31)(40,0.58)(60,0.59)(80,0.61)(100,0.66)(120,0.67)};
+\legend{Lexical task heads (J),D (word list),Causal,T (task-word attention),Combined (mine),LRP-T (T weighted by relevance)}
+\end{axis}
+\end{tikzpicture}
+
+\vspace{0.1em}
+\raggedright\footnotesize
+\textbf{At 40 heads.} Per task: \LRPT\ 0.70, \Sel\ 0.64 (DBTSPL), \Tr\ 0.46, \Causal\ 0.41, \Dr\ 0.33.
+Shared: \Sel\ 0.62 (DBTM), \LRPT\ 0.58, \Causal\ 0.50, \Tr\ 0.41.
+
+\vspace{0.1em}
+{\scriptsize\color{gray}Test half, mean over 14 tasks and two folds. Control means (a related task's means) $<$0.10 for every rule;
+random sets in the same layers: LRP-T $\leq$0.12, Combined and T up to 0.30 and 0.41 at 120 heads.
+Shared Combined: the combination chosen at each size. Lexical task heads: only sizes every task fills.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{In your setting, relevance wins too}
+\textbf{20 heads, one set for all 14 tasks}, as in your main comparison.
+
+\vspace{0.3em}
+\begin{columns}[T]
+\column{0.53\textwidth}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Relevance on & raw scores & ranks \\[-4pt]
+ & {\scriptsize\color{gray}(your code)} & {\scriptsize\color{gray}(my rules)} \\
+\midrule
+your intensional frame & \cv{0.50} & \cv{0.39} \\
+my task words (\LRPT) & \cv{0.51} & \cv{0.31} \\
+\midrule
+\Sel\ (DBTPL\,/\,DBTML) & \multicolumn{2}{c}{\cv{0.47}} \\
+\Causal & \multicolumn{2}{c}{\cv{0.32}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\raggedright
+{\scriptsize\color{gray}Columns: how head scores are averaged over the 14 tasks. Test half, mean of two folds;
+control means 0.03 (raw), 0.09 (ranks).}
+
+\column{0.43\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{0.45em}
+\item With raw scores averaged, relevance beats my combination (0.51 vs 0.47)
+      and the causal ranking (0.32), as in your paper.
+\item The \textbf{frame barely matters}: the two raw-score sets share 19 of 20 heads.
+      The \textbf{aggregation} does.
+\item From 40 heads on, raw averaging no longer helps; \Sel\ leads (DBTM 0.62 at 40).
+\end{itemize}
+\end{columns}
+\vfill
+{\scriptsize\color{gray}Frames: your Llama-8B list; the 6 of our 70 templates it missed got the word naming the task.}
+\takeaway{\small My TF-IDF word list can stand in for the hand-picked frame.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{What I take from it}
+\small
+\begin{enumerate}\setlength{\itemsep}{0.6em}
+\item \textbf{Same intuition as yours}: the heads that matter read the words that define the task.
+      Weighting that reading by relevance is what makes it work:
+      \Tr\ 0.46 $\rightarrow$ \LRPT\ 0.70 per task at 40 heads.
+\item \textbf{Per task, \LRPT\ beats my screened combination at every size} (0.70 vs DBTSPL 0.64 at 40),
+      with \textbf{no screen}: 35--37\,s per task and half, against 13.6 GPU-h of patched screening.
+\item \textbf{Relevance does the job of my decoding feature.} With plain attention, adding \Dr\ gave the largest gain;
+      screening relevance-weighted features, \Dr\ enters only 4 of 14 picks and adds little.
+\item \textbf{Mine keeps a small lead only shared}, with ranks averaged and after the screen
+      (DBTM 0.62 vs 0.58 at 40); with raw scores at 20 heads, relevance leads there too.
+\end{enumerate}
+\takeaway{Relevance is the better way to pick the heads. What survives of my approach is the word list,
+as an automatic frame.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Next: use the J-lens to read the heads, not to pick them}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\textbf{Not as a stand-in for the gradient}\\[4pt]
+\small
+I replaced AttnLRP's backward pass by the J-lens (the Jacobian of the layers above the head,
+averaged over WikiText), towards the task words or towards the answer:\\[6pt]
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Shared & 20 & 40 \\
+\midrule
+J, task words & 0.17 & 0.28 \\
+J, answer & 0.14 & 0.22 \\
+\LRPT & 0.31 & 0.58 \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\raggedright
+The exact backward pass matters for selection.
+
+\column{0.54\textwidth}
+\textbf{As a reader of the heads relevance finds}\\[4pt]
+\small
+\begin{itemize}\spaced
+\item \textbf{What does each head write?} J-head decodings of its task-mean output,
+      against other tasks and plain text (already computed for every head and task, on half the items).
+\item \textbf{Reading vs writing.} Relevance says which instruction words a head reads from;
+      J-head says what it writes. Do the heads that read \emph{opposite} or \emph{capital}
+      write the operation, the type of answer, or the answer?
+\item \textbf{Roles across tasks.} Does a head keep one role on all 14 tasks
+      (e.g.\ writing the operation vs.\ copying the query)?
+\end{itemize}
+\end{columns}
+\takeaway{Relevance to find the heads, the J-lens to say what they carry.}
+\end{frame}
+
+% =====================================================================
+\appendix
+\begin{frame}{Backup: how LRP-T differs from your setup}
+\vspace{0.3em}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+ & Pham et al.\ (2026) & here \\
+\midrule
+Frame & intensional frame, by hand & instruction tokens matching the task's word list (frame vs list at shared 20: 0.50 vs 0.51) \\
+Prompts & $\leq$25 instruction prompts per task (released code) & $\leq$300 correct prompts per task (5 templates), one half of the items \\
+Shared set & raw scores averaged over tasks & ranks averaged over tasks (raw: better only at 20 heads) \\
+Intervention & mean added to each head's output (released code) & each head's output replaced by $\alpha\times$ its mean; adding is 3--5 points lower at 40 heads \\
+AttnLRP & modified gradients, forward unchanged (your App.~A) & the same rules as gradient hooks (lxt 2.1 does not run with transformers 5); logits unchanged, relevances sum to output $\times$ gradient; bf16 vs fp32: 39--40 of the same top 40 heads \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+\raggedright
+\gnote{Here every set is tested on the zero-shot \texttt{\ x:} prompt with held-out items, and the reply must begin
+with the whole answer. Target $y$: first token of the answer; the model's top prediction on most prompts,
+but on only about half of English--German's.}
+\end{frame}
+
+\end{document}
