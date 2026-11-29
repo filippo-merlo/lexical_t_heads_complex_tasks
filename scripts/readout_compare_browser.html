@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readout Browser</title>
+<style>
+:root {
+  --bg: #fbfbfa; --panel: #ffffff; --text: #1d1f23; --muted: #6b7079; --line: #e3e4e8;
+  --accent: #2f5fd0; --good: #1f7a4a; --bad: #b3412e; --faint: #a7abb3;
+  --tag-t: #2f5fd0; --tag-y: #8a4fbf; --tag-a: #1f7a4a; --chip: #eef1f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171b; --panel: #1d2026; --text: #e6e7ea; --muted: #9aa0aa; --line: #30343c;
+    --accent: #7ea2ff; --good: #5fc48d; --bad: #ef8a76; --faint: #6a707a;
+    --tag-t: #7ea2ff; --tag-y: #c49af0; --tag-a: #5fc48d; --chip: #262b35;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171b; --panel: #1d2026; --text: #e6e7ea; --muted: #9aa0aa; --line: #30343c;
+  --accent: #7ea2ff; --good: #5fc48d; --bad: #ef8a76; --faint: #6a707a;
+  --tag-t: #7ea2ff; --tag-y: #c49af0; --tag-a: #5fc48d; --chip: #262b35;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 10px; }
+label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; align-items: center; }
+.examples span.lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.chip { background: var(--chip); border: 1px solid transparent; border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+.chip.on { border-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.col h2 { font-size: 14px; margin: 0; display: flex; justify-content: space-between; gap: 6px; }
+.desc { color: var(--muted); font-size: 12px; margin: 2px 0 6px; min-height: 2.9em; }
+.stats { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.badge { font-size: 11px; border-radius: 4px; padding: 0 5px; font-weight: 600; }
+.badge.ok { color: var(--good); border: 1px solid var(--good); }
+.badge.no { color: var(--bad); border: 1px solid var(--bad); }
+ol { margin: 0; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 4px; align-items: baseline; padding: 1px 0;
+  border-top: 1px dashed var(--line); font-size: 13px; }
+li:first-child { border-top: 0; }
+li .r { color: var(--faint); font-size: 11px; text-align: right; }
+li .tk { font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; white-space: pre; overflow: hidden;
+  text-overflow: ellipsis; }
+li .s { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+li.below .tk, li.below .s { color: var(--faint); }
+li.below .tk::after { content: " ~"; }
+li.ubiq .tk { text-decoration: underline dotted; }
+li.ubiq .tk::after { content: " *"; }
+li.below.ubiq .tk::after { content: " ~*"; }
+.tags { display: inline-flex; gap: 2px; margin-left: 4px; }
+.tag { font-size: 10px; font-weight: 700; border-radius: 3px; padding: 0 3px; color: var(--panel); }
+.tag.t { background: var(--tag-t); } .tag.y { background: var(--tag-y); } .tag.a { background: var(--tag-a); }
+.legend { color: var(--muted); font-size: 12px; margin: 14px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+h3 { font-size: 14px; margin: 18px 0 8px; }
+#status { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>J-head decoding under six readouts</h1>
+  <p class="sub">Llama-3.1-8B-Instruct, half A, template mean of Yang et al.'s five templates. Pick a task and a head.</p>
+  <div class="controls">
+    <label>Task <select id="task"></select></label>
+    <label>Layer <select id="layer"></select></label>
+    <label>Head <select id="head"></select></label>
+    <button id="prev" title="previous head">◀ prev</button>
+    <button id="next" title="next head">next ▶</button>
+    <button id="theme" title="switch light / dark">◐ theme</button>
+  </div>
+  <div class="examples" id="examples"></div>
+  <div id="status">Loading data…</div>
+  <div class="grid" id="grid"></div>
+  <div class="legend">
+    <span>~ grey: below the null (95th percentile of Gaussian vectors; R0 has none)</span>
+    <span>* dotted: ubiquitous (top 20 of &gt;10% of heads)</span>
+    <span><span class="tag t">T</span> TF-IDF list word</span>
+    <span><span class="tag y">Y</span> Yang et al. term</span>
+    <span><span class="tag a">A</span> half-A answer word</span>
+    <span>reliable: split-half cosine ≥ <span id="mc"></span> and SNR ≥ <span id="ms"></span></span>
+  </div>
+  <h3>Same head, computed once (not per task)</h3>
+  <div class="grid" id="once"></div>
+  <p class="sub" id="foot"></p>
+</main>
+<script id="data" type="application/octet-stream">__DATA__</script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const status = $("status");
+  let D;
+  try {
+    const b64 = $("data").textContent.trim();
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    D = JSON.parse(await new Response(stream).text());
+  } catch (e) {
+    status.textContent = "Could not read the embedded data (this page needs a browser with DecompressionStream): " + e;
+    return;
+  }
+  status.remove();
+  const NR = D.readouts.length, H = D.nl * D.nh, K = D.k;
+  $("mc").textContent = D.reliable.min_cos; $("ms").textContent = D.reliable.min_snr;
+  $("foot").textContent = `Built ${D.date} from commit ${D.commit}. Per-template rows: tokens.parquet, heads.parquet.`;
+
+  const fill = (sel, items) => { sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); };
+  fill($("task"), D.tasks.map((t) => [t, t]));
+  fill($("layer"), [...Array(D.nl).keys()].map((l) => [l, l]));
+  fill($("head"), [...Array(D.nh).keys()].map((h) => [h, h]));
+
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const show = (tok) => esc([...tok].map((c) => c === " " ? "␣" : c === "\n" ? "\\n" : c === "\t" ? "\\t" :
+    /\s|\p{C}/u.test(c) ? "\\u" + c.codePointAt(0).toString(16).padStart(4, "0") : c).join(""));
+
+  function list(ids, scores, flags, base, scale, pct) {
+    let out = "<ol>";
+    for (let k = 0; k < K; k++) {
+      const id = ids[base + k];
+      if (id < 0) break;
+      const f = flags[base + k];
+      const cls = (f & 1 ? " below" : "") + (f & 2 ? " ubiq" : "");
+      const tags = (f & 4 ? '<span class="tag t">T</span>' : "") + (f & 8 ? '<span class="tag y">Y</span>' : "") +
+        (f & 16 ? '<span class="tag a">A</span>' : "");
+      const sc = scores[base + k] / scale;
+      out += `<li class="${cls.trim()}"><span class="r">${k + 1}</span><span class="tk" title="${esc(JSON.stringify(D.tokens[id]))}">${show(D.tokens[id])}</span>` +
+        `<span class="s">${pct ? (100 * sc).toFixed(0) + "%" : sc.toFixed(2)}${tags ? '<span class="tags">' + tags + "</span>" : ""}</span></li>`;
+    }
+    return out + "</ol>";
+  }
+
+  function render() {
+    const task = $("task").value, l = +$("layer").value, h = +$("head").value, g = l * D.nh + h;
+    const ids = D.ids[task], sc = D.score[task], fl = D.flags[task], st = D.stats[task];
+    let html = "";
+    for (let r = 0; r < NR; r++) {
+      const name = D.readouts[r], j = r * H + g, rel = st.reliable[j] === 1;
+      const num = (x, d) => x <= -99999 ? "–" : x >= 99900 ? "∞" : (x / 100).toFixed(d);
+      const snr = num(st.snr[j], 1);
+      html += `<div class="col"><h2><span>${name}</span><span class="badge ${rel ? "ok" : "no"}">${rel ? "reliable" : "not reliable"}</span></h2>` +
+        `<div class="desc">${esc(D.describe[name])}</div>` +
+        `<div class="stats">split cos ${num(st.cos_split[j], 2)} · split Jaccard ${num(st.jaccard_split[j], 2)} · SNR ${snr}</div>` +
+        list(ids, sc, fl, (r * H + g) * K, r === 0 ? 1000 : 100, r === 0) + "</div>";
+    }
+    $("grid").innerHTML = html;
+    let once = "";
+    for (let o = 0; o < D.once.length; o++) {
+      const name = D.once[o];
+      once += `<div class="col"><h2><span>${name}</span></h2><div class="desc">${esc(D.describe[name])}</div>` +
+        list(D.once_ids, D.once_score, D.once_flags, (o * H + g) * K, 100, false) + "</div>";
+    }
+    $("once").innerHTML = once;
+    const ex = D.examples[task];
+    $("examples").innerHTML = '<span class="lbl">Example heads:</span>' + ex.map(([gg, why]) =>
+      `<button class="chip${gg === g ? " on" : ""}" data-g="${gg}" title="chosen by ${why}">L${Math.floor(gg / D.nh)}H${gg % D.nh} · ${why}</button>`).join("");
+    for (const b of $("examples").querySelectorAll("button")) b.onclick = () => go(+b.dataset.g);
+    try { localStorage.setItem("readout-browser", JSON.stringify({ task, g })); } catch (e) {}
+  }
+  function go(g) {
+    g = (g + H) % H;
+    $("layer").value = Math.floor(g / D.nh); $("head").value = g % D.nh; render();
+  }
+  $("task").onchange = render; $("layer").onchange = render; $("head").onchange = render;
+  $("prev").onclick = () => go(+$("layer").value * D.nh + +$("head").value - 1);
+  $("next").onclick = () => go(+$("layer").value * D.nh + +$("head").value + 1);
+  $("theme").onclick = () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  };
+  let start = { task: D.tasks[0], g: D.examples[D.tasks[0]][0][0] };
+  try { const s = JSON.parse(localStorage.getItem("readout-browser")); if (s && D.ids[s.task]) start = s; } catch (e) {}
+  $("task").value = start.task;
+  go(start.g);
+})();
+</script>
+</body>
+</html>

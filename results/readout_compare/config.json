@@ -1,0 +1,255 @@
+{
+ "date": "2026-11-29",
+ "commit": "9ac31763b9ebd7d5b754fcccc86eecf7da22b332",
+ "model": "meta-llama/Llama-3.1-8B-Instruct",
+ "dtype": "bfloat16",
+ "lens": "/project/fmerlo/head_level_jlens/results/lenses/llama3.1-8b-it_Jzfit_n1000.pt",
+ "half": "A",
+ "seed": 0,
+ "top_k": 20,
+ "prompts": {
+  "antonym": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "synonym": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "singular-plural": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "present-past": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "country-capital": {
+   "inst0": 95,
+   "inst1": 98,
+   "inst2": 98,
+   "inst3": 99,
+   "inst4": 99
+  },
+  "country-currency": {
+   "inst0": 73,
+   "inst1": 65,
+   "inst2": 64,
+   "inst3": 72,
+   "inst4": 69
+  },
+  "landmark-country": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "park-country": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "product-company": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "next_item": {
+   "inst0": 72,
+   "inst1": 27,
+   "inst2": 58,
+   "inst3": 49,
+   "inst4": 18
+  },
+  "prev_item": {
+   "inst0": 22,
+   "inst1": 81,
+   "inst2": 45,
+   "inst3": 72,
+   "inst4": 75
+  },
+  "english-french": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "english-german": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  },
+  "english-spanish": {
+   "inst0": 100,
+   "inst1": 100,
+   "inst2": 100,
+   "inst3": 100,
+   "inst4": 100
+  }
+ },
+ "format_control": {
+  "antonym": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "synonym": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "singular-plural": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "present-past": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "country-capital": {
+   "n": 99,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "country-currency": {
+   "n": 99,
+   "endings": {
+    "cloze": " is the",
+    "qa": "\nA:"
+   }
+  },
+  "landmark-country": {
+   "n": 100,
+   "endings": {
+    "cloze": " is located is",
+    "qa": "\nA:"
+   }
+  },
+  "park-country": {
+   "n": 100,
+   "endings": {
+    "cloze": " is located is",
+    "qa": "\nA:"
+   }
+  },
+  "product-company": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "next_item": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "prev_item": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "english-french": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "english-german": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  },
+  "english-spanish": {
+   "n": 100,
+   "endings": {
+    "cloze": " is",
+    "qa": "\nA:"
+   }
+  }
+ },
+ "wikitext": {
+  "n": 1000,
+  "replaced": 38,
+  "tokens_pctl_5_50_95": [
+   17.0,
+   34.0,
+   65.0
+  ]
+ },
+ "null": {
+  "draws": 100,
+  "mean_of": 5,
+  "quantile": 0.95
+ },
+ "reliable": {
+  "min_cos": 0.5,
+  "min_snr": 2.0
+ },
+ "ubiquitous_share": 0.1,
+ "control": {
+  "country-capital": "park-country",
+  "product-company": "park-country",
+  "park-country": "country-currency",
+  "landmark-country": "product-company",
+  "country-currency": "park-country",
+  "antonym": "synonym",
+  "synonym": "antonym",
+  "singular-plural": "present-past",
+  "present-past": "singular-plural",
+  "next_item": "prev_item",
+  "prev_item": "next_item",
+  "english-french": "english-german",
+  "english-german": "english-french",
+  "english-spanish": "english-german",
+  "person-occupation": "person-sport",
+  "person-sport": "person-occupation",
+  "person-instrument": "person-sport",
+  "capitalize": "singular-plural"
+ },
+ "check_top10_overlap_min": 0.984375,
+ "inputs": {
+  "task_outputs": "data/readings/readout_compare",
+  "r0_readings": "data/readings/heldout/A",
+  "wikitext_source": "data/readings/neutral/wikitext.json"
+ }
+}
