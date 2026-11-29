@@ -256,7 +256,36 @@ one forward and one backward pass per prompt, no screen.}
 \end{frame}
 
 % =====================================================================
-\begin{frame}{In your setting, relevance wins too}
+\begin{frame}{What I take from it}
+\begin{enumerate}\setlength{\itemsep}{1em}
+\item \textbf{Same intuition as yours}: the heads that matter read the words that define the task.
+      Relevance is what makes it work: \Tr\ 0.46 $\rightarrow$ \LRPT\ 0.70 per task at 40 heads.
+\item \textbf{Per task, \LRPT\ beats my combination at every size}, with no screen to choose features.
+\item \textbf{Mine stays slightly ahead only with one set for all tasks}, and only after a costly screen.
+\end{enumerate}
+\takeaway{Relevance is the better way to pick the heads. What survives of my approach is the word list,
+as an automatic frame.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Next: use the J-lens to read the heads relevance finds}
+Relevance tells which heads matter and which instruction words they read from.
+The J-lens tells what a head \emph{writes}.
+
+\vspace{0.8em}
+\begin{itemize}\setlength{\itemsep}{0.9em}
+\item \textbf{What does each head write?} J-head decodings of its mean output on the task,
+      compared with other tasks and plain text.
+\item \textbf{Reading vs writing.} Do the heads that read \emph{opposite} or \emph{capital}
+      write the operation, the type of answer, or the answer itself?
+\item \textbf{Roles across tasks.} Does a head keep the same role on all 14 tasks?
+\end{itemize}
+\takeaway{Relevance to find the heads, the J-lens to say what they carry.}
+\end{frame}
+
+% =====================================================================
+\appendix
+\begin{frame}{Backup: in your setting, relevance wins too}
 \textbf{20 heads, one set for all 14 tasks}
 
 \vspace{0.6em}
@@ -289,35 +318,6 @@ my task words & \cv{0.51} & \cv{0.31} \\
 \end{frame}
 
 % =====================================================================
-\begin{frame}{What I take from it}
-\begin{enumerate}\setlength{\itemsep}{1em}
-\item \textbf{Same intuition as yours}: the heads that matter read the words that define the task.
-      Relevance is what makes it work: \Tr\ 0.46 $\rightarrow$ \LRPT\ 0.70 per task at 40 heads.
-\item \textbf{Per task, \LRPT\ beats my combination at every size}, with no screen to choose features.
-\item \textbf{Mine stays slightly ahead only with one set for all tasks}, and only after a costly screen.
-\end{enumerate}
-\takeaway{Relevance is the better way to pick the heads. What survives of my approach is the word list,
-as an automatic frame.}
-\end{frame}
-
-% =====================================================================
-\begin{frame}{Next: use the J-lens to read the heads relevance finds}
-Relevance tells which heads matter and which instruction words they read from.
-The J-lens tells what a head \emph{writes}.
-
-\vspace{0.8em}
-\begin{itemize}\setlength{\itemsep}{0.9em}
-\item \textbf{What does each head write?} J-head decodings of its mean output on the task,
-      compared with other tasks and plain text.
-\item \textbf{Reading vs writing.} Do the heads that read \emph{opposite} or \emph{capital}
-      write the operation, the type of answer, or the answer itself?
-\item \textbf{Roles across tasks.} Does a head keep the same role on all 14 tasks?
-\end{itemize}
-\takeaway{Relevance to find the heads, the J-lens to say what they carry.}
-\end{frame}
-
-% =====================================================================
-\appendix
 \begin{frame}{Backup: how LRP-T differs from your setup}
 \vspace{0.3em}
 \centering\small
