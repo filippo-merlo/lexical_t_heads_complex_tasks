@@ -6,21 +6,34 @@
 <title>Readout Browser</title>
 <style>
 :root {
-  --bg: #fbfbfa; --panel: #ffffff; --text: #1d1f23; --muted: #6b7079; --line: #e3e4e8;
+  color-scheme: light;
+  --bg: #f9f9f9; --panel: #ffffff; --text: #191919; --muted: #666666; --line: #e3e4e8;
   --accent: #2f5fd0; --good: #1f7a4a; --bad: #b3412e; --faint: #a7abb3;
   --tag-t: #2f5fd0; --tag-y: #8a4fbf; --tag-a: #1f7a4a; --chip: #eef1f8;
+  /* chart tokens: readouts R0-R5 = categorical slots 1-6 (validated, light surface #ffffff) */
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17;
+  --grid: #e7e7e7; --axis: #c2c2c2; --rule: #666666;
+  --seq-lo: #e3effd; --seq-hi: #0e3d7e; --on-seq-hi: #ffffff; --on-seq-lo: #191919;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #15171b; --panel: #1d2026; --text: #e6e7ea; --muted: #9aa0aa; --line: #30343c;
     --accent: #7ea2ff; --good: #5fc48d; --bad: #ef8a76; --faint: #6a707a;
     --tag-t: #7ea2ff; --tag-y: #c49af0; --tag-a: #5fc48d; --chip: #262b35;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23;
+    --grid: #2c3038; --axis: #474b53; --rule: #9aa0aa;
+    --seq-lo: #232b38; --seq-hi: #9dc8f7; --on-seq-hi: #0b0b0b; --on-seq-lo: #e6e7ea;
   }
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #15171b; --panel: #1d2026; --text: #e6e7ea; --muted: #9aa0aa; --line: #30343c;
   --accent: #7ea2ff; --good: #5fc48d; --bad: #ef8a76; --faint: #6a707a;
   --tag-t: #7ea2ff; --tag-y: #c49af0; --tag-a: #5fc48d; --chip: #262b35;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23;
+  --grid: #2c3038; --axis: #474b53; --rule: #9aa0aa;
+  --seq-lo: #232b38; --seq-hi: #9dc8f7; --on-seq-hi: #0b0b0b; --on-seq-lo: #e6e7ea;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -28,6 +41,10 @@ body { margin: 0; background: var(--bg); color: var(--text);
 main { max-width: 1500px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 18px; margin: 0 0 4px; }
 .sub { color: var(--muted); margin: 0 0 14px; }
+.topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.tabs button { border: 0; border-radius: 0; padding: 6px 16px; background: var(--panel); }
+.tabs button[aria-selected="true"] { background: var(--chip); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 10px; }
 label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
 select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
@@ -65,35 +82,101 @@ li.below.ubiq .tk::after { content: " ~*"; }
 .legend { color: var(--muted); font-size: 12px; margin: 14px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 h3 { font-size: 14px; margin: 18px 0 8px; }
 #status { color: var(--muted); }
+
+/* ---- plots ---- */
+.psec { margin: 4px 0 22px; }
+.psec > h2 { font-size: 16px; margin: 0 0 2px; }
+.psec > p { color: var(--muted); margin: 0 0 10px; max-width: 90ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.card h4 { font-size: 14px; margin: 0 0 2px; }
+.card .what { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+.card .read { font-size: 12px; margin: 8px 0 0; padding-left: 8px; border-left: 2px solid var(--line); }
+.card .scope { font-size: 11px; color: var(--muted); float: right; margin-left: 8px; }
+.lkeys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; }
+.lkeys span { display: inline-flex; align-items: center; gap: 5px; }
+.lkeys i { display: inline-block; width: 16px; height: 2px; border-radius: 1px; }
+.plot { width: 100%; position: relative; }
+.plot svg { display: block; overflow: visible; }
+.plot svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.plot svg .ttl { fill: var(--muted); font-size: 11px; }
+.plot svg:focus { outline: none; }
+.plot svg:focus-visible .frame { stroke: var(--accent); }
+.hm { display: grid; gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.hm .h { color: var(--muted); text-align: center; align-self: end; padding-bottom: 2px; }
+.hm .rl { color: var(--muted); text-align: right; padding-right: 6px; align-self: center; white-space: nowrap; }
+.hm .c { border-radius: 4px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--on-seq-lo); }
+.hm .c.hi { color: var(--on-seq-hi); }
+.hm .c.blank { background: transparent; color: var(--faint); }
+.hm .c:hover, .hm .c:focus-visible { outline: 2px solid var(--text); outline-offset: -1px; }
+.hm-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.hm-panels h5 { font-size: 12px; margin: 0 0 4px; font-weight: 600; }
+.scale { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.scale b { display: inline-block; width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--seq-lo), var(--seq-hi)); }
+details.tbl { margin-top: 6px; font-size: 12px; }
+details.tbl summary { color: var(--muted); cursor: pointer; }
+details.tbl .wrap { overflow-x: auto; max-height: 260px; overflow-y: auto; }
+details.tbl table { border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 4px; }
+details.tbl th, details.tbl td { padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+details.tbl th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.14); max-width: 260px; }
+#tip .th { color: var(--muted); margin-bottom: 3px; }
+#tip .tr { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+#tip .tr i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; flex: none; }
+#tip .tr span { color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
-  <h1>J-head decoding under six readouts</h1>
-  <p class="sub">Llama-3.1-8B-Instruct, half A, template mean of Yang et al.'s five templates. Pick a task and a head.</p>
-  <div class="controls">
-    <label>Task <select id="task"></select></label>
-    <label>Layer <select id="layer"></select></label>
-    <label>Head <select id="head"></select></label>
-    <button id="prev" title="previous head">◀ prev</button>
-    <button id="next" title="next head">next ▶</button>
-    <button id="theme" title="switch light / dark">◐ theme</button>
+  <div class="topbar">
+    <div>
+      <h1>J-head decoding under six readouts</h1>
+      <p class="sub" style="margin:0">Llama-3.1-8B-Instruct, half A, template mean of Yang et al.'s five templates.</p>
+    </div>
+    <div class="controls" style="margin:0">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-plots" aria-selected="true" aria-controls="view-plots">Plots</button>
+        <button role="tab" id="tab-heads" aria-selected="false" aria-controls="view-heads">Heads</button>
+      </div>
+      <button id="theme" title="switch light / dark">◐ theme</button>
+    </div>
   </div>
-  <div class="examples" id="examples"></div>
   <div id="status">Loading data…</div>
-  <div class="grid" id="grid"></div>
-  <div class="legend">
-    <span>~ grey: below the null (95th percentile of Gaussian vectors; R0 has none)</span>
-    <span>* dotted: ubiquitous (top 20 of &gt;10% of heads)</span>
-    <span><span class="tag t">T</span> TF-IDF list word</span>
-    <span><span class="tag y">Y</span> Yang et al. term</span>
-    <span><span class="tag a">A</span> half-A answer word</span>
-    <span>reliable: split-half cosine ≥ <span id="mc"></span> and SNR ≥ <span id="ms"></span></span>
-  </div>
-  <h3>Same head, computed once (not per task)</h3>
-  <div class="grid" id="once"></div>
+
+  <section id="view-plots" role="tabpanel" aria-labelledby="tab-plots">
+    <div class="controls">
+      <label>Task <select id="ptask"></select></label>
+    </div>
+    <div id="plots"></div>
+  </section>
+
+  <section id="view-heads" role="tabpanel" aria-labelledby="tab-heads" hidden>
+    <div class="controls">
+      <label>Task <select id="task"></select></label>
+      <label>Layer <select id="layer"></select></label>
+      <label>Head <select id="head"></select></label>
+      <button id="prev" title="previous head">◀ prev</button>
+      <button id="next" title="next head">next ▶</button>
+    </div>
+    <div class="examples" id="examples"></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span>~ grey: below the null (95th percentile of Gaussian vectors; R0 has none)</span>
+      <span>* dotted: ubiquitous (top 20 of &gt;10% of heads)</span>
+      <span><span class="tag t">T</span> TF-IDF list word</span>
+      <span><span class="tag y">Y</span> Yang et al. term</span>
+      <span><span class="tag a">A</span> half-A answer word</span>
+      <span>reliable: split-half cosine ≥ <span id="mc"></span> and SNR ≥ <span id="ms"></span></span>
+    </div>
+    <h3>Same head, computed once (not per task)</h3>
+    <div class="grid" id="once"></div>
+  </section>
   <p class="sub" id="foot"></p>
 </main>
+<div id="tip" hidden></div>
 <script id="data" type="application/octet-stream">__DATA__</script>
 <script>
 (async function () {
@@ -115,7 +198,27 @@ h3 { font-size: 14px; margin: 18px 0 8px; }
   const NR = D.readouts.length, H = D.nl * D.nh, K = D.k;
   $("mc").textContent = D.reliable.min_cos; $("ms").textContent = D.reliable.min_snr;
   $("foot").textContent = `Built ${D.date} from commit ${D.commit}. Per-template rows: tokens.parquet, heads.parquet.`;
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
+  // ---------------------------------------------------------------- tabs, theme
+  function showTab(name) {
+    for (const t of ["plots", "heads"]) {
+      $("tab-" + t).setAttribute("aria-selected", String(t === name));
+      $("view-" + t).hidden = t !== name;
+    }
+    store.set("readout-browser-tab", name);
+    if (name === "plots") renderPlots();
+  }
+  $("tab-plots").onclick = () => showTab("plots");
+  $("tab-heads").onclick = () => showTab("heads");
+  $("theme").onclick = () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  };
+
+  // ---------------------------------------------------------------- heads view
   const fill = (sel, items) => { sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); };
   fill($("task"), D.tasks.map((t) => [t, t]));
   fill($("layer"), [...Array(D.nl).keys()].map((l) => [l, l]));
@@ -141,7 +244,7 @@ h3 { font-size: 14px; margin: 18px 0 8px; }
     return out + "</ol>";
   }
 
-  function render() {
+  function renderHead() {
     const task = $("task").value, l = +$("layer").value, h = +$("head").value, g = l * D.nh + h;
     const ids = D.ids[task], sc = D.score[task], fl = D.flags[task], st = D.stats[task];
     let html = "";
@@ -166,24 +269,335 @@ h3 { font-size: 14px; margin: 18px 0 8px; }
     $("examples").innerHTML = '<span class="lbl">Example heads:</span>' + ex.map(([gg, why]) =>
       `<button class="chip${gg === g ? " on" : ""}" data-g="${gg}" title="chosen by ${why}">L${Math.floor(gg / D.nh)}H${gg % D.nh} · ${why}</button>`).join("");
     for (const b of $("examples").querySelectorAll("button")) b.onclick = () => go(+b.dataset.g);
-    try { localStorage.setItem("readout-browser", JSON.stringify({ task, g })); } catch (e) {}
+    store.set("readout-browser", { task, g });
   }
   function go(g) {
     g = (g + H) % H;
-    $("layer").value = Math.floor(g / D.nh); $("head").value = g % D.nh; render();
+    $("layer").value = Math.floor(g / D.nh); $("head").value = g % D.nh; renderHead();
   }
-  $("task").onchange = render; $("layer").onchange = render; $("head").onchange = render;
+  $("task").onchange = renderHead; $("layer").onchange = renderHead; $("head").onchange = renderHead;
   $("prev").onclick = () => go(+$("layer").value * D.nh + +$("head").value - 1);
   $("next").onclick = () => go(+$("layer").value * D.nh + +$("head").value + 1);
-  $("theme").onclick = () => {
-    const root = document.documentElement;
-    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-  };
+
+  // ---------------------------------------------------------------- plot helpers
+  const P = D.plots, RO = D.readouts;
+  const color = (r) => `var(--s${r + 1})`;  // a readout keeps its colour in every chart
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const tip = $("tip");
+  function svgEl(tag, attrs, parent) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, cls, text, parent) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function showTip(evt, title, rows) {
+    tip.replaceChildren();
+    h("div", "th", title, tip);
+    for (const r of rows) {
+      const row = h("div", "tr", null, tip);
+      if (r.color) { const k = h("i", null, null, row); k.style.background = r.color; }
+      h("strong", null, r.value, row);
+      if (r.name) h("span", null, r.name, row);
+    }
+    tip.hidden = false;
+    const box = tip.getBoundingClientRect();
+    let x = evt.clientX + 14, y = evt.clientY + 14;
+    if (x + box.width > innerWidth - 8) x = evt.clientX - box.width - 14;
+    if (y + box.height > innerHeight - 8) y = evt.clientY - box.height - 14;
+    tip.style.left = Math.max(4, x) + "px"; tip.style.top = Math.max(4, y) + "px";
+  }
+  const hideTip = () => { tip.hidden = true; };
+  function niceTicks(lo, hi, n) {
+    const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+    const out = [];
+    for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+  const fmt2 = (v) => v == null || isNaN(v) ? "–" : v.toFixed(2);
+  const pct = (v) => v == null || isNaN(v) ? "–" : Math.round(100 * v) + "%";
+
+  function card(parent, { title, what, read, wide, scope }) {
+    const c = h("div", "card" + (wide ? " wide" : ""), null, parent);
+    const t = h("h4", null, null, c);
+    if (scope) h("span", "scope", scope, t);
+    t.append(title);
+    if (what) h("p", "what", what, c);
+    return { card: c, read: () => read && h("p", "read", read, c) };
+  }
+  function legend(parent, series) {
+    const l = h("div", "lkeys", null, parent);
+    for (const s of series) { const sp = h("span", null, null, l); const k = h("i", null, null, sp); k.style.background = s.color; sp.append(s.name); }
+  }
+  function table(parent, head, rows) {
+    const d = h("details", "tbl", null, parent);
+    h("summary", null, "Data table", d);
+    const w = h("div", "wrap", null, d), t = h("table", null, null, w);
+    const tr = h("tr", null, null, h("thead", null, null, t));
+    for (const x of head) h("th", null, x, tr);
+    const tb = h("tbody", null, null, t);
+    for (const r of rows) { const row = h("tr", null, null, tb); for (const x of r) h("td", null, x, row); }
+  }
+
+  /* Line chart: one shared y axis, 2px lines, crosshair + one tooltip listing every series. */
+  function lineChart(parent, cfg) {
+    legend(parent, cfg.series);
+    const box = h("div", "plot", null, parent);
+    const W = Math.max(260, box.clientWidth || parent.clientWidth), Hh = cfg.height || 230;
+    const m = { l: 46, r: 12, t: 8, b: 38 }, iw = W - m.l - m.r, ih = Hh - m.t - m.b;
+    const xv = cfg.x, x0 = cfg.xMin ?? xv[0], x1 = cfg.xMax ?? xv[xv.length - 1];
+    const y0 = cfg.yMin ?? 0, y1 = cfg.yMax;
+    const sx = cfg.xLog ? (v) => m.l + (Math.log(v) - Math.log(x0)) / (Math.log(x1) - Math.log(x0)) * iw
+                        : (v) => m.l + (v - x0) / (x1 - x0) * iw;
+    const sy = (v) => m.t + ih - (Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0) * ih;
+    const svg = svgEl("svg", { width: W, height: Hh, role: "img", tabindex: 0, "aria-label": cfg.label || "" }, box);
+    for (const t of niceTicks(y0, y1, 4)) {
+      svgEl("line", { x1: m.l, x2: m.l + iw, y1: sy(t), y2: sy(t), stroke: t === y0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+      svgEl("text", { x: m.l - 6, y: sy(t) + 4, "text-anchor": "end" }, svg).textContent = (cfg.yFmt || fmt2)(t);
+    }
+    for (const t of cfg.xTicks) {
+      svgEl("line", { x1: sx(t), x2: sx(t), y1: m.t + ih, y2: m.t + ih + 4, stroke: "var(--axis)", "stroke-width": 1 }, svg);
+      svgEl("text", { x: sx(t), y: m.t + ih + 16, "text-anchor": "middle" }, svg).textContent = (cfg.xFmt || String)(t);
+    }
+    svgEl("text", { x: m.l + iw / 2, y: Hh - 4, "text-anchor": "middle", class: "ttl" }, svg).textContent = cfg.xLabel;
+    svgEl("text", { x: 12, y: m.t + ih / 2, "text-anchor": "middle", class: "ttl", transform: `rotate(-90 12 ${m.t + ih / 2})` }, svg).textContent = cfg.yLabel;
+    if (cfg.rule) {
+      const rx = sx(cfg.rule.x);
+      svgEl("line", { x1: rx, x2: rx, y1: m.t, y2: m.t + ih, stroke: "var(--rule)", "stroke-width": 1 }, svg);
+      svgEl("text", { x: rx + 4, y: m.t + 10, "text-anchor": "start" }, svg).textContent = cfg.rule.label;
+    }
+    for (const s of cfg.series) {
+      let d = "", pen = false;
+      s.values.forEach((v, i) => {
+        if (v == null || isNaN(v)) { pen = false; return; }
+        d += (pen ? "L" : "M") + sx(xv[i]).toFixed(1) + "," + sy(v).toFixed(1); pen = true;
+      });
+      svgEl("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    }
+    const cross = svgEl("line", { y1: m.t, y2: m.t + ih, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden" }, svg);
+    const dots = cfg.series.map((s) => svgEl("circle", { r: 4, fill: s.color, stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden" }, svg));
+    const hit = svgEl("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" }, svg);
+    let cur = -1;
+    function at(i, evt) {
+      cur = i;
+      const px = sx(xv[i]);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      cfg.series.forEach((s, k) => {
+        const v = s.values[i];
+        dots[k].setAttribute("visibility", v == null || isNaN(v) ? "hidden" : "visible");
+        dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", sy(v));
+      });
+      const r = svg.getBoundingClientRect();
+      const e = evt || { clientX: r.left + px, clientY: r.top + m.t + 10 };
+      showTip(e, (cfg.xName || "") + " " + (cfg.xFmtTip || cfg.xFmt || String)(xv[i]),
+        cfg.series.map((s) => ({ color: s.color, value: (cfg.yFmt || fmt2)(s.values[i]), name: s.name })));
+    }
+    function nearest(evt) {
+      const r = svg.getBoundingClientRect(), px = evt.clientX - r.left;
+      let best = 0, bd = Infinity;
+      xv.forEach((x, i) => { const dd = Math.abs(sx(x) - px); if (dd < bd) { bd = dd; best = i; } });
+      return best;
+    }
+    hit.addEventListener("pointermove", (e) => at(nearest(e), e));
+    function off() { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); hideTip(); }
+    hit.addEventListener("pointerleave", off);
+    svg.addEventListener("blur", off);
+    svg.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      at(Math.min(xv.length - 1, Math.max(0, (cur < 0 ? 0 : cur) + (e.key === "ArrowRight" ? 1 : -1))));
+    });
+    table(parent, [cfg.xName || "x", ...cfg.series.map((s) => s.name)],
+      xv.map((x, i) => [(cfg.xFmtTip || cfg.xFmt || String)(x), ...cfg.series.map((s) => (cfg.yFmt || fmt2)(s.values[i]))]));
+  }
+
+  /* Heatmap as a grid of cells; one sequential hue, light (low) to dark (high). */
+  function heatmap(parent, cfg) {
+    const g = h("div", "hm", null, parent);
+    g.style.gridTemplateColumns = `auto repeat(${cfg.cols.length}, minmax(30px, 1fr))`;
+    h("div", null, null, g);
+    for (const c of cfg.cols) h("div", "h", c, g);
+    const lo = cfg.min ?? 0, hi = cfg.max;
+    cfg.rows.forEach((rname, i) => {
+      h("div", "rl", rname, g);
+      cfg.cols.forEach((cname, j) => {
+        const v = cfg.values[i][j], blank = cfg.blank && cfg.blank(i, j);
+        const c = h("div", "c" + (blank ? " blank" : ""), blank ? "·" : cfg.fmt(v), g);
+        if (!blank) {
+          const p = Math.round(100 * Math.min(1, Math.max(0, (v - lo) / (hi - lo))));
+          c.style.background = `color-mix(in oklab, var(--seq-hi) ${p}%, var(--seq-lo))`;
+          if (p > 55) c.classList.add("hi");
+          c.tabIndex = 0;
+          const tipIt = (e) => showTip(e, `${cfg.rowName ? cfg.rowName + " " : ""}${rname} · ${cfg.colName ? cfg.colName + " " : ""}${cname}`,
+            [{ value: cfg.fmt(v), name: cfg.valueName }]);
+          c.addEventListener("pointermove", tipIt);
+          c.addEventListener("pointerleave", hideTip);
+          c.addEventListener("focus", () => { const r = c.getBoundingClientRect(); tipIt({ clientX: r.right, clientY: r.bottom }); });
+          c.addEventListener("blur", hideTip);
+        }
+      });
+    });
+    const s = h("div", "scale", null, parent);
+    s.append(cfg.fmt(lo)); h("b", null, null, s); s.append(cfg.fmt(hi) + " " + (cfg.scaleLabel || ""));
+  }
+
+  // ---------------------------------------------------------------- the plots
+  fill($("ptask"), [["all", "All tasks (mean)"], ...D.tasks.map((t) => [t, t])]);
+  const layers = [...Array(D.nl).keys()];
+  const layerTicks = [0, 4, 8, 12, 16, 20, 24, 28, 31];
+  const vsR0 = (vals) => vals.map((v, i) => ({ name: RO[i + 1], color: color(i + 1), values: v }));
+  const all6 = (vals) => vals.map((v, i) => ({ name: RO[i], color: color(i), values: v }));
+  const maxOf = (arrs) => Math.max(...arrs.flat(Infinity).filter((v) => v != null && !isNaN(v)));
+  const ceilTo = (v, s) => Math.ceil(v / s - 1e-9) * s;
+
+  function renderPlots() {
+    const task = $("ptask").value, S = P.by_key[task], root = $("plots");
+    store.set("readout-browser-ptask", task);
+    root.replaceChildren();
+    const scope = task === "all" ? "all 14 tasks" : task;
+    const layerCfg = { x: layers, xTicks: layerTicks, xLabel: "layer", xName: "layer" };
+
+    // A. agreement
+    let sec = h("div", "psec", null, root);
+    h("h2", null, "Do the readouts pick the same tokens?", sec);
+    h("p", null, "Each readout gives every head a list of its 20 top tokens. These plots compare the lists. " +
+      "Overlap is the Jaccard index of two lists: 1 = the same 20 tokens, 0 = none in common.", sec);
+    let cards = h("div", "cards", null, sec);
+
+    let c = card(cards, { title: "Overlap between every pair of readouts", scope,
+      what: "Mean top-20 overlap over all 1,024 heads. Darker = the two readouts show more of the same tokens.",
+      read: "Only R0 and R1 share much (the task mean keeps about two-thirds of the old method's tokens). " +
+        "Every contrast (R2–R5) shows tokens of its own, also compared with the other contrasts." });
+    heatmap(c.card, { rows: RO, cols: RO, values: S.matrix, max: 0.6, fmt: fmt2, valueName: "mean overlap",
+      blank: (i, j) => i === j, scaleLabel: "overlap" });
+    c.read();
+
+    c = card(cards, { title: "Overlap with the old method (R0), by layer", scope,
+      what: "Mean top-20 overlap of each readout with R0, per layer (32 heads per layer).",
+      read: "R1 stays close to R0 at every depth; the contrasts keep only a few of R0's tokens anywhere, a little more in layers 12–23." });
+    lineChart(c.card, { ...layerCfg, series: vsR0(S.overlap_r0), yMax: 0.6, yLabel: "overlap with R0", label: "overlap with R0 by layer" });
+    c.read();
+
+    c = card(cards, { title: "Heads whose top 20 changes completely, by layer", scope,
+      what: "Share of heads whose list under the readout shares almost nothing with R0's (overlap < 0.1).",
+      read: "With a contrast many heads show an entirely new list: about half under R4, two-thirds or more under R2, R3 and R5. " +
+        "With the task mean (R1) almost none do." });
+    lineChart(c.card, { ...layerCfg, series: vsR0(S.change_r0), yMax: 1, yFmt: pct, yLabel: "share of heads", label: "complete change by layer" });
+    c.read();
+
+    c = card(cards, { title: "Overlap with R0, task by task", scope: "all 14 tasks (not filtered)",
+      what: "Mean top-20 overlap with R0 for each task and readout.",
+      read: "The rows look alike: how much a readout changes the tokens depends on the readout, hardly on the task." });
+    heatmap(c.card, { rows: D.tasks, cols: RO.slice(1), values: P.by_task.overlap_r0, max: 0.6, fmt: fmt2,
+      valueName: "mean overlap with R0", scaleLabel: "overlap" });
+    c.read();
+
+    // B. noise
+    sec = h("div", "psec", null, root);
+    h("h2", null, "How noisy are the readouts?", sec);
+    h("p", null, "Each template's prompts were split into two random halves and every readout was computed on each half. " +
+      "A head counts as reliable when the two halves agree (cosine ≥ " + D.reliable.min_cos + ") and its signal is at least " +
+      D.reliable.min_snr + "× the half-to-half difference (signal-to-noise). The cumulative plots show, for each value on the " +
+      "x axis, the share of heads at or below it; where a curve meets the vertical line is the share of heads that fail.", sec);
+    cards = h("div", "cards", null, sec);
+
+    c = card(cards, { title: "Heads that pass the reliability rule, by layer", scope,
+      what: "Share of heads with split-half cosine ≥ " + D.reliable.min_cos + " and signal-to-noise ≥ " + D.reliable.min_snr + ".",
+      read: "In the first half of the model nearly all heads pass; in later layers most still do, fewest under R0. The rule removes few heads." });
+    lineChart(c.card, { ...layerCfg, series: all6(S.reliable), yMax: 1, yFmt: pct, yLabel: "share reliable", label: "reliable by layer" });
+    c.read();
+
+    const snrTicks = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 256];
+    c = card(cards, { title: "Signal-to-noise, cumulative", scope,
+      what: "Share of heads with signal-to-noise at or below each value (log scale). R0 is measured on share vectors, the others on head outputs.",
+      read: "Only a small share of heads falls below 2, more under R0 than under the others. Most heads sit between 3 and 30." });
+    lineChart(c.card, { x: P.grids.snr, xLog: true, xTicks: snrTicks, xFmt: (v) => String(v), xFmtTip: (v) => v.toFixed(2),
+      xLabel: "signal-to-noise (log scale)", xName: "SNR ≤", series: all6(S.cdf_snr), yMax: 1, yFmt: pct,
+      yLabel: "share of heads ≤ x", rule: { x: D.reliable.min_snr, label: "threshold " + D.reliable.min_snr }, label: "SNR cumulative" });
+    c.read();
+
+    c = card(cards, { title: "Split-half cosine, cumulative", scope,
+      what: "Share of heads whose two halves' score vectors have cosine at or below each value.",
+      read: "Almost no head is below the threshold; most are above 0.95. The halves agree on the overall pattern of scores." });
+    lineChart(c.card, { x: P.grids.cos, xTicks: [0, 0.2, 0.4, 0.6, 0.8, 1], xFmt: (v) => v.toFixed(1), xFmtTip: fmt2,
+      xLabel: "cosine between the halves", xName: "cosine ≤", series: all6(S.cdf_cos), yMax: 1, yFmt: pct,
+      yLabel: "share of heads ≤ x", rule: { x: D.reliable.min_cos, label: "threshold " + D.reliable.min_cos }, label: "cosine cumulative" });
+    c.read();
+
+    c = card(cards, { title: "Top-20 tokens the two halves share, cumulative", scope,
+      what: "Share of heads whose two halves have at most x of the same top-20 tokens (not used by the rule).",
+      read: "The top lists are less stable than the cosine suggests, most of all under R3 and R5: there about one head in six or seven " +
+        "shares 10 or fewer of its 20 tokens between the halves, and one in twenty shares 4 or fewer." });
+    lineChart(c.card, { x: P.grids.shared, xTicks: [0, 4, 8, 12, 16, 20], xLabel: "tokens shared by the halves (of 20)", xName: "shared ≤",
+      series: all6(S.cdf_shared), yMax: 1, yFmt: pct, yLabel: "share of heads ≤ x", label: "shared tokens cumulative" });
+    c.read();
+
+    c = card(cards, { title: "Median signal-to-noise, by layer", scope,
+      what: "Median over the heads of each layer.",
+      read: "Highest in the first layers, where the decoded tokens are mostly symbols and word pieces: a large difference between " +
+        "tasks there says nothing about whether the decoding is readable." });
+    lineChart(c.card, { ...layerCfg, series: all6(S.snr_median), yMax: ceilTo(maxOf(S.snr_median), 5), yFmt: (v) => v.toFixed(0),
+      yLabel: "median signal-to-noise", label: "median SNR by layer" });
+    c.read();
+
+    c = card(cards, { title: "Top-20 tokens above the null, by layer", scope,
+      what: "Share of each head's top-20 tokens scoring above the 95th percentile of random Gaussian vectors (R0 has no null).",
+      read: "Nearly all tokens pass; fewer in the first layers, most of all under R2 and R3. The null removes few tokens." });
+    lineChart(c.card, { ...layerCfg, series: vsR0(S.above_null), yMax: 1, yFmt: pct, yLabel: "share of top-20 tokens", label: "above null by layer" });
+    c.read();
+
+    // C. task words
+    sec = h("div", "psec", null, root);
+    h("h2", null, "Do heads show task words?", sec);
+    h("p", null, "Share of heads that are reliable and whose top 20 (above the null; R0: top 20) holds a word of the source: the task's " +
+      "TF-IDF list (fold 1), Yang et al.'s term list, or an answer of a half-A item. Same y scale in the three plots.", sec);
+    cards = h("div", "cards", null, sec);
+    const wmax = ceilTo(maxOf(P.sources.map((s) => S.words[s])), 0.05);
+    const wread = {
+      tfidf: "Peaks in layers 12–23 and hardly depends on the readout. The lists were built from single-run readings of these prompts, which favours R0 and R1.",
+      yang: "Fewer heads than with the TF-IDF lists, peaking around layer 17, about the same under every readout.",
+      answer: "More heads under the task mean than under R0, most under R2; on tasks with many common-word answers almost any word is some item's answer." };
+    for (const s of P.sources) {
+      c = card(cards, { title: P.source_names[s] + ", by layer", scope, what: null, read: wread[s] });
+      lineChart(c.card, { ...layerCfg, series: all6(S.words[s]), yMax: wmax, yFmt: pct, yLabel: "share of heads", label: P.source_names[s] + " by layer" });
+      c.read();
+    }
+    c = card(cards, { title: "Task words, task by task", scope: "all 14 tasks (not filtered)", wide: true,
+      what: "Share of heads (reliable, above the null) with a word of the source, per task and readout. One colour scale for the three panels.",
+      read: "Subtracting the related task (R3) removes what the pair shares: next- and prev-item lose their answer words " +
+        "(both answer with the same kinds of items), synonym loses its TF-IDF words (shared with antonym)." });
+    const panels = h("div", "hm-panels", null, c.card);
+    const tmax = ceilTo(maxOf(P.sources.map((s) => P.by_task.words[s])), 0.05);
+    for (const s of P.sources) {
+      const pnl = h("div", null, null, panels);
+      h("h5", null, P.source_names[s], pnl);
+      heatmap(pnl, { rows: D.tasks, cols: RO, values: P.by_task.words[s], max: tmax, fmt: fmt2, valueName: "share of heads", scaleLabel: "share of heads" });
+    }
+    c.read();
+  }
+  $("ptask").onchange = renderPlots;
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const w = $("plots").clientWidth;
+    if (!$("view-plots").hidden && Math.abs(w - lastW) > 4) { lastW = w; renderPlots(); }
+  }).observe($("plots"));
+
+  // ---------------------------------------------------------------- start
   let start = { task: D.tasks[0], g: D.examples[D.tasks[0]][0][0] };
-  try { const s = JSON.parse(localStorage.getItem("readout-browser")); if (s && D.ids[s.task]) start = s; } catch (e) {}
+  const saved = store.get("readout-browser");
+  if (saved && D.ids[saved.task]) start = saved;
   $("task").value = start.task;
   go(start.g);
+  const pt = store.get("readout-browser-ptask");
+  if (pt && P.by_key[pt]) $("ptask").value = pt;
+  showTab(store.get("readout-browser-tab") === "heads" ? "heads" : "plots");
 })();
 </script>
 </body>

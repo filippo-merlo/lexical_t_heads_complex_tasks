@@ -12,6 +12,8 @@ parquet files.
   Yang terms as their code expands them to token ids (``lth.terms.expand_to_token_ids``).
 - Examples, 10 heads per task: the 5 reliable under R2 with the largest R0-to-R2 change (1 - Jaccard;
   ties to the higher R2 SNR), then the 5 other heads with the highest R2 SNR.
+- Browser: the heads view (every head's top 20 under each readout) and a plots view of the same measures,
+  per task or pooled, by layer, with cumulative distributions (``plot_data``).
 
     .venv/bin/python scripts/readout_compare_report.py
 """
@@ -149,6 +151,50 @@ def match_sets(tok, tmap, words):
         an = np.isin(tmap, [index[w] for w in answer_words if w in index])
         out[t] = {"tfidf": tf & (tmap >= 0), "yang": ya, "answer": an & (tmap >= 0)}
     return out
+
+
+def plot_data(T, A, J, st, rel, match) -> dict:
+    """Summaries for the browser's plots: per task and for all tasks pooled ("all"), by layer, plus
+    cumulative distributions over heads and per-task tables (template mean throughout)."""
+    filled = A["ids"] >= 0
+    above_share = (A["above"] & filled).sum(-1) / filled.sum(-1).clip(1)  # [RO, task, H]
+    jac = st["jaccard_split"]
+    shared = np.where(np.isnan(jac), np.nan, np.clip(np.rint(40 * jac / (1 + jac)), 0, K))  # tokens in both halves' top 20
+    hits = {s: rel & (match[s] & A["above"]).any(-1) for s in SOURCES}
+    grids = {"snr": np.geomspace(0.25, 256, 61), "cos": np.linspace(0, 1, 101), "shared": np.arange(K + 1)}
+
+    def r3(x):
+        return np.round(np.asarray(x, dtype=float), 3).tolist()
+
+    def per_layer(x, tis, how=np.mean):  # x [task, H] -> [NL]
+        return r3(how(x[tis].reshape(len(tis), NL, NH), axis=(0, 2)))
+
+    def cdf(v, grid):  # share of heads with value <= each grid point (NaN dropped)
+        v = np.sort(v[~np.isnan(v)].ravel())
+        return r3(np.searchsorted(v, grid, side="right") / max(len(v), 1))
+
+    out = {}
+    for key in ["all"] + list(T):
+        tis = list(range(len(T))) if key == "all" else [T.index(key)]
+        matrix = np.eye(len(RO))
+        for (a, b), j in J.items():
+            matrix[a, b] = matrix[b, a] = j[tis].mean()
+        out[key] = dict(
+            matrix=r3(matrix),
+            overlap_r0=[per_layer(J[0, b], tis) for b in range(1, len(RO))],
+            change_r0=[per_layer((J[0, b] < 0.1).astype(float), tis) for b in range(1, len(RO))],
+            reliable=[per_layer(rel[i].astype(float), tis) for i in range(len(RO))],
+            snr_median=[per_layer(st["snr"][i], tis, np.nanmedian) for i in range(len(RO))],
+            above_null=[per_layer(above_share[i], tis) for i in range(1, len(RO))],
+            words={s: [per_layer(hits[s][i].astype(float), tis) for i in range(len(RO))] for s in SOURCES},
+            cdf_snr=[cdf(st["snr"][i, tis], grids["snr"]) for i in range(len(RO))],
+            cdf_cos=[cdf(st["cos_split"][i, tis], grids["cos"]) for i in range(len(RO))],
+            cdf_shared=[cdf(shared[i, tis], grids["shared"]) for i in range(len(RO))])
+    by_task = dict(
+        overlap_r0=[[round(float(J[0, b][ti].mean()), 3) for b in range(1, len(RO))] for ti in range(len(T))],
+        words={s: [[round(float(hits[s][i, ti].mean()), 3) for i in range(len(RO))] for ti in range(len(T))] for s in SOURCES})
+    return dict(by_key=out, by_task=by_task, grids={k: r3(v) for k, v in grids.items()},
+                sources=list(SOURCES), source_names=SOURCE_NAME, abbr=[ABBR[t] for t in T])
 
 
 def main() -> None:
@@ -376,7 +422,8 @@ and in the browser.
         once_score=np.nan_to_num(np.round(O["score"][:, 0] * 100), nan=0).astype(np.int64).ravel().tolist(),
         once_flags=((~O["above"][:, 0]).astype(np.int64) + O["ubiq"][:, 0] * 2).ravel().tolist(),
         examples={x: [[g, why] for g, why in examples[x]] for x in T},
-        reliable=config["reliable"], date=config["date"], commit=config["commit"][:7])
+        reliable=config["reliable"], date=config["date"], commit=config["commit"][:7],
+        plots=plot_data(T, A, J, st, rel, match))
     blob = base64.b64encode(gzip.compress(json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode(), 9)).decode()
     page = (Path(__file__).resolve().parent / "readout_compare_browser.html").read_text()
     (OUT / "browser.html").write_text(page.replace("__DATA__", blob))
