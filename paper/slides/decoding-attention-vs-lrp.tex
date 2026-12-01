@@ -70,8 +70,8 @@
 \newcommand{\nl}{\textbackslash n}
 \newcommand{\tok}[2]{\tikz[baseline=(t.base)]\node[fill=#1,rounded corners=2pt,inner sep=1.8pt,font=\ttfamily\footnotesize](t){\strut #2};}
 
-\title{Finding task heads by what they decode and where they attend}
-\subtitle{and what changed when I tried AttnLRP head selection\\[3pt]
+\title{Head selection from what heads decode and where they attend}
+\subtitle{and what changed with AttnLRP relevance\\[3pt]
 \small Llama-3.1-8B-Instruct, 14 simple tasks}
 \author{Filippo Merlo}
 \date{November 2026}
@@ -84,38 +84,38 @@
 \end{frame}
 
 % =====================================================================
-\begin{frame}{The question: which few heads carry the task?}
+\begin{frame}{The question: which heads transport the task representation?}
 \begin{columns}[c]
 \column{0.5\textwidth}
 \begin{itemize}\spaced
-\item The mean outputs of a few heads, patched into a prompt that names no task,
-      can \textbf{trigger} the task.
-\item The \textbf{causal score} finds them, but needs one patched pass per head and prompt.
-\item \textbf{My question:} can they be found from \emph{unpatched} forward passes?
+\item The \textbf{task-conditioned mean activations} of a few heads, patched into a zero-shot prompt,
+      can \textbf{trigger execution of the task} (function vectors).
+\item \textbf{Head selection} by causal indirect effect (CIE) needs one patched forward pass per head and prompt.
+\item \textbf{My question:} can the heads be selected from \emph{unpatched} forward passes?
 \end{itemize}
 
 \column{0.46\textwidth}
 \centering
-\textbf{\small How a set of heads is tested}\\[5pt]
+\textbf{\small How a head set is evaluated}\\[5pt]
 \begin{tikzpicture}[
   box/.style={draw=gray!60,rounded corners=3pt,fill=soft,align=left,font=\footnotesize,inner sep=4pt,text width=5.0cm},
   arr/.style={-{Latex[length=2.2mm]},thick,accent}]
-\node[box](a){\textbf{1.} Prompts that give the task: store each head's \emph{mean} output};
-\node[box,below=0.35cm of a](b){\textbf{2.} Zero-shot prompt, no task: \texttt{\ Japan:}};
-\node[box,below=0.35cm of b,fill=cSel!15](c){\textbf{3.} Replace the heads' outputs by their means: \texttt{Tokyo}?};
+\node[box](a){\textbf{1.} Instruction-based prompts: each head's \emph{mean activation} on the task};
+\node[box,below=0.35cm of a](b){\textbf{2.} Zero-shot prompt, query only: \texttt{\ Japan:}};
+\node[box,below=0.35cm of b,fill=cSel!15](c){\textbf{3.} Patch each head's mean at its own location (distributed): \texttt{Tokyo}?};
 \draw[arr](a)--(b); \draw[arr](b)--(c);
 \end{tikzpicture}
 \end{columns}
 \end{frame}
 
 % =====================================================================
-\begin{frame}{Idea 1: a word list for each task, from what heads decode}
+\begin{frame}{Idea 1: task-descriptive terms from what heads decode}
 \centering
 \begin{tikzpicture}[
   stp/.style={draw=gray!60,rounded corners=3pt,fill=soft,align=center,font=\footnotesize,
                text width=2.75cm,minimum height=1.05cm},
   arr/.style={-{Latex[length=2.2mm]},thick,accent}]
-\node[stp](a){\textbf{1. Read}\\each head's top 10\\\textbf{J-head} tokens};
+\node[stp](a){\textbf{1. Decode}\\each head's top 10\\\textbf{J-head} tokens};
 \node[stp,right=0.35cm of a](b){\textbf{2. Count}\\how often each word is decoded};
 \node[stp,right=0.35cm of b](c){\textbf{3. Score}\\TF-IDF,\\task vs WikiText};
 \node[stp,right=0.35cm of c,fill=cD!20](d){\textbf{4. Keep}\\the top 30\\= the task's list};
@@ -141,10 +141,10 @@
 
 \column{0.49\textwidth}
 \begin{itemize}\spaced
-\item \textbf{J-head}: a head's output read through the layers that follow it.
+\item \textbf{J-head}: a head's output decoded with the Jacobian lens, not the logit lens.
 \item \textbf{Share} of a word: the fraction of (prompt, head) pairs that have it in their top 10,
       on the task's prompts ($s_t$) and on 1{,}000 WikiText passages ($s_W$).
-\item \Dr\ ranks heads by how often they decode a word of the list.
+\item \Dr\ ranks heads as \emph{lexical task heads} are found, with terms from the data, not predefined.
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -195,8 +195,8 @@ it drops out. No hand-made stop list is needed.}
 \end{frame}
 
 % =====================================================================
-\begin{frame}{Idea 2: where the last token attends}
-Attention from the last token to each part of the prompt:
+\begin{frame}{Idea 2: where the final position attends}
+Attention weights from the final token position to each segment of the prompt:
 
 \vspace{0.6em}
 \centering
@@ -205,19 +205,19 @@ Attention from the last token to each part of the prompt:
 \vspace{0.5em}
 \footnotesize
 \begin{tabular}{@{}l@{\hspace{0.4em}}l@{\hspace{1.4em}}l@{\hspace{0.4em}}l@{\hspace{1.4em}}l@{\hspace{0.4em}}l@{\hspace{1.4em}}l@{\hspace{0.4em}}l@{}}
-\textbf{B} & all but \tok{cBOS}{<bos>} & \tok{cTask}{T} & \textbf{task words} & \tok{cOther}{O} & other words & \tok{cStop}{S} & stopwords \\[2pt]
-\tok{cPunct}{P} & punctuation & \tok{cMark}{M} & markers & \tok{cQuery}{Q} & query & \tok{cLast}{L} & last token \\
+\textbf{B} & all but the sink \tok{cBOS}{<bos>} & \tok{cTask}{T} & \textbf{task words} & \tok{cOther}{O} & other words & \tok{cStop}{S} & stopwords \\[2pt]
+\tok{cPunct}{P} & punctuation & \tok{cMark}{M} & template tokens & \tok{cQuery}{Q} & query & \tok{cLast}{L} & final token \\
 \end{tabular}
 
 \vspace{0.8em}
 \raggedright\normalsize
 \begin{itemize}\setlength{\itemsep}{0.5em}
 \item \textbf{Task words} (\Tr): instruction tokens that match the task's list.
-\item \textbf{\Sel}: rank heads on \Dr\ and some of these parts, average the ranks, keep the top $N$.
-      The parts are chosen by patching on held-out items (e.g.\ DBTSPL per task).
+\item \textbf{\Sel}: rank heads on \Dr\ and a subset of these segments, average the ranks, keep the top $K$.
+      The subset is selected by patching on held-out items (e.g.\ DBTSPL per task).
 \end{itemize}
-\takeaway{\small Heads that \emph{look at} the words that define the task and \emph{decode} a task word.\\
-Choosing the combination for one set size takes a patched screen: $\approx$3.1 GPU-h at 40 heads.}
+\takeaway{\small Heads that \emph{attend to} the task-defining tokens and \emph{decode} a task-descriptive term.\\
+Selecting the subset for one $K$ takes a patched screen: $\approx$3.1 GPU-h at $K=40$.}
 \end{frame}
 
 % =====================================================================
@@ -239,8 +239,8 @@ Choosing the combination for one set size takes a patched screen: $\approx$3.1 G
 \node[tk,fill=cQuery,right=2pt of w6](q){France};
 \node[tk,fill=cMark,right=2pt of q](w7){\nl A};
 \node[tk,fill=cLast,right=0pt of w7](n){:};
-\node[right=4pt of n,font=\scriptsize](y){$\rightarrow$ \texttt{Paris} ($y$)};
-\draw[att,line width=0.6pt] (n.north) to[bend right=24] node[pos=0.5,above,font=\scriptsize,text=cLRP]{$a_{n,j}$} (c1.north);
+\node[right=4pt of n,font=\scriptsize](y){$\rightarrow$ \texttt{Paris} ($y_t$)};
+\draw[att,line width=0.6pt] (n.north) to[bend right=24] node[pos=0.5,above,font=\scriptsize,text=cLRP]{$A^h_{S,j}$} (c1.north);
 \draw[att,line width=0.9pt] (n.north) to[bend right=27] (c2.north);
 \draw[att,line width=1.6pt] (n.north) to[bend right=31] (c3.north);
 \draw[att,line width=0.6pt] (n.north) to[bend right=38] (c4.north);
@@ -251,26 +251,30 @@ Choosing the combination for one set size takes a patched screen: $\approx$3.1 G
 \renewcommand{\arraystretch}{1.5}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{6.9cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
 \toprule
- & Score of a head & Tokens $j$ \\
+ & Head score & Key positions $J$ \\
 \midrule
-\Tr\ (mine) & $\sum_j a_{n,j}$\quad attention & task words from my list \\
-Pham et al.\ (2026) & $\sum_j \max(0,R_{n,j})$,\quad $R_{n,j} = a_{n,j}\,\tilde\partial \ell_y/\tilde\partial a_{n,j}$ & intensional frame, by hand \\
-\LRPT & your score & task words from my list \\
+\Tr\ (mine) & $\sum_{j\in J} A^h_{S,j}$\quad attention & task words from my list \\
+Pham et al.\ (2026) & $\rho^h = \sum_{j\in J} \max\big(\mathcal{R}(A^h_{S,j}\mid y_t),\,0\big)$ & intensional frame, by hand \\
+\LRPT & $\rho^h$, your score & task words from my list \\
 \bottomrule
 \end{tabular}
-\takeaway{\small Same intuition. \LRPT\ only changes how the reading is weighted:
-one forward and one backward pass per prompt, no screen.}
+
+\vspace{0.2em}
+\gnote{$\mathcal{R}(A^h_{S,j}\mid y_t) = A^h_{S,j}\;\tilde\partial \ell_{y_t}/\tilde\partial A^h_{S,j}$,
+with $\tilde\partial$ the AttnLRP-modified gradient; $S$ is the final position.}
+\takeaway{\small Same hypothesis: heads that transport the task representation attend to the task-defining tokens.
+\LRPT\ only weights each attention weight by its relevance: one forward and one backward pass per prompt, no screen.}
 \end{frame}
 
 % =====================================================================
-\begin{frame}{Result: relevance picks better heads than my combination}
+\begin{frame}{Result: relevance selects better heads than my combination}
 \centering
 \pgfplotsset{
   every axis/.style={width=7.2cm,height=5.3cm,
     xmin=4,xmax=126,ymin=0,ymax=0.8,xtick={10,20,40,60,80,100,120},
     ytick={0,0.2,0.4,0.6,0.8},grid=major,grid style={gray!20},
     tick label style={font=\scriptsize},label style={font=\footnotesize},
-    title style={font=\small\bfseries},xlabel={heads in the set ($N$)}},
+    title style={font=\small\bfseries},xlabel={top-$K$ heads}},
   sD/.style={cD,thick,mark=triangle*,mark size=1.7pt},
   sC/.style={cCaus,thick,mark=triangle*,mark size=1.7pt,mark options={rotate=180}},
   sT/.style={cLRP!70,thick,dashed,mark=o,mark size=1.6pt,mark options={solid}},
@@ -278,7 +282,7 @@ one forward and one backward pass per prompt, no screen.}
   sLRP/.style={cLRP,ultra thick,mark=x,mark size=2.4pt,mark options={line width=1.2pt}}}
 \pgfplotslegendfromname{lg}\\[1pt]
 \begin{tikzpicture}
-\begin{axis}[title={One set per task},ylabel={accuracy}]
+\begin{axis}[title={Per-task heads},ylabel={zero-shot accuracy}]
 \addplot[sD]   coordinates {(10,0.20)(20,0.24)(40,0.33)(60,0.37)(80,0.37)(100,0.32)(120,0.26)};
 \addplot[sC]   coordinates {(10,0.25)(20,0.33)(40,0.41)(60,0.46)(80,0.53)(100,0.56)(120,0.61)};
 \addplot[sT]   coordinates {(10,0.22)(20,0.31)(40,0.46)(60,0.51)(80,0.53)(100,0.55)(120,0.58)};
@@ -287,7 +291,7 @@ one forward and one backward pass per prompt, no screen.}
 \end{axis}
 \end{tikzpicture}\hspace{0.3cm}%
 \begin{tikzpicture}
-\begin{axis}[title={One set for all 14 tasks},yticklabels={},
+\begin{axis}[title={Global heads (one set, 14 tasks)},yticklabels={},
   legend to name=lg,legend columns=5,legend cell align=left,
   legend style={font=\scriptsize,draw=none,/tikz/every even column/.append style={column sep=10pt}}]
 \addplot[sD]   coordinates {(10,0.13)(20,0.18)(40,0.25)(60,0.26)(80,0.26)(100,0.23)(120,0.23)};
@@ -295,47 +299,47 @@ one forward and one backward pass per prompt, no screen.}
 \addplot[sT]   coordinates {(10,0.02)(20,0.22)(40,0.41)(60,0.43)(80,0.52)(100,0.56)(120,0.52)};
 \addplot[sSel] coordinates {(10,0.29)(20,0.47)(40,0.62)(60,0.64)(80,0.71)(100,0.72)(120,0.70)};
 \addplot[sLRP] coordinates {(10,0.23)(20,0.31)(40,0.58)(60,0.59)(80,0.61)(100,0.66)(120,0.67)};
-\legend{D (word list),Causal,T (task-word attention),Combined (mine),LRP-T}
+\legend{D (lexical),Causal (CIE),T (task words),Combined (mine),LRP-T}
 \end{axis}
 \end{tikzpicture}
 
 \vspace{0.3em}
 \raggedright
-\gnote{Accuracy on held-out items, mean of 14 tasks. Control means (a related task's means) $<$0.10.}
+\gnote{Accuracy on held-out queries (whole answer in the generated reply), mean over 14 tasks. Control: a related task's mean activations, $<$0.10.}
 \end{frame}
 
 % =====================================================================
 \begin{frame}{What I take from it}
 \begin{enumerate}\setlength{\itemsep}{1em}
-\item \textbf{Same intuition as yours}: the heads that matter read the words that define the task.
-      Relevance is what makes it work: \Tr\ 0.46 $\rightarrow$ \LRPT\ 0.70 per task at 40 heads.
-\item \textbf{Per task, \LRPT\ beats my combination at every size}, with no screen to choose features.
-\item \textbf{Mine stays slightly ahead only with one set for all tasks}, and only after a costly screen.
+\item \textbf{Same hypothesis as yours}: heads that transport the task representation attend to the task-defining tokens.
+      Relevance is what makes it work: \Tr\ 0.46 $\rightarrow$ \LRPT\ 0.70 with per-task heads at $K=40$.
+\item \textbf{With per-task heads, \LRPT\ beats my combination at every $K$}, with no patched screen.
+\item \textbf{Mine stays slightly ahead only for the global head set}, and only after a costly screen.
 \end{enumerate}
-\takeaway{Relevance is the better way to pick the heads. What survives of my approach is the word list,
-as an automatic frame.}
+\takeaway{Relevance is the better head-selection signal. What survives of my approach is the word list:
+a way to find intensional-frame tokens automatically, the open question in your conclusion.}
 \end{frame}
 
 % =====================================================================
-\begin{frame}{Next: use the J-lens to read the heads relevance finds}
-Relevance tells which heads matter and which instruction words they read from.
-The J-lens tells what a head \emph{writes}.
+\begin{frame}{Next: decode the heads relevance selects with the Jacobian lens}
+Relevance tells which heads matter and which instruction tokens they attend to.
+The Jacobian lens tells what a head \emph{writes}.
 
 \vspace{0.8em}
 \begin{itemize}\setlength{\itemsep}{0.9em}
-\item \textbf{What does each head write?} J-head decodings of its mean output on the task,
+\item \textbf{What does each head write?} J-head decodings of its task-conditioned mean activation,
       compared with other tasks and plain text.
-\item \textbf{Reading vs writing.} Do the heads that read \emph{opposite} or \emph{capital}
+\item \textbf{Reading vs writing.} Do the heads that attend to \emph{opposite} or \emph{capital}
       write the operation, the type of answer, or the answer itself?
 \item \textbf{Roles across tasks.} Does a head keep the same role on all 14 tasks?
 \end{itemize}
-\takeaway{Relevance to find the heads, the J-lens to say what they carry.}
+\takeaway{Relevance to select the heads, the Jacobian lens to say what part of the task representation they transport.}
 \end{frame}
 
 % =====================================================================
 \appendix
 \begin{frame}{Backup: in your setting, relevance wins too}
-\textbf{20 heads, one set for all 14 tasks}
+\textbf{Global head set, $K=20$}
 
 \vspace{0.6em}
 \begin{columns}[T]
@@ -344,7 +348,7 @@ The J-lens tells what a head \emph{writes}.
 \renewcommand{\arraystretch}{1.35}\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-Relevance on & raw scores & ranks \\[-4pt]
+Relevance to & raw scores & ranks \\[-4pt]
  & {\scriptsize\color{gray}(your code)} & {\scriptsize\color{gray}(mine)} \\
 \midrule
 your intensional frame & \cv{0.50} & \cv{0.39} \\
@@ -360,10 +364,10 @@ my task words & \cv{0.51} & \cv{0.31} \\
 \column{0.46\textwidth}
 \begin{itemize}\spaced
 \item With your averaging, relevance beats my combination here too.
-\item The frame barely matters: the two sets share 19 of 20 heads.
+\item The frame barely matters: the two head sets share 19 of 20 heads.
 \end{itemize}
 \end{columns}
-\takeaway{My TF-IDF word list can stand in for the hand-picked frame.}
+\takeaway{My TF-IDF word list can stand in for the hand-identified intensional frame.}
 \end{frame}
 
 % =====================================================================
@@ -376,8 +380,8 @@ my task words & \cv{0.51} & \cv{0.31} \\
  & Pham et al.\ (2026) & here \\
 \midrule
 Frame & intensional frame, by hand & instruction tokens matching the task's word list \\
-One set for all tasks & raw scores averaged over tasks & ranks averaged over tasks \\
-Intervention & mean added to each head's output (released code) & each head's output replaced by its mean (adding: 3--5 points lower at 40 heads) \\
+Global head set & raw scores averaged over tasks & ranks averaged over tasks \\
+Steering & DFV: each head's mean added to its output (released code) & each head's output replaced by its mean (adding: 3--5 points lower at $K=40$) \\
 AttnLRP & modified gradients (your App.~A) & the same rules, written as gradient hooks \\
 \bottomrule
 \end{tabular}
