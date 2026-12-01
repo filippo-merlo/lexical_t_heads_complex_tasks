@@ -8,7 +8,6 @@
 %  Numbers copied from:
 %    plot, T, D, Causal ................ paper/tables/design_ladder.tex
 %    controls .......................... paper/tables/design_controls.tex
-%    Pham frame x aggregation (20) ..... results/rebuild/pham_frame/pham_summary.csv
 %    costs ............................. localization-patching-choices.tex, Table "Cost"
 %    word list ......................... results/rebuild/additions/fold1/word_lists.json
 %  Compile with Tectonic from this folder:  tectonic decoding-attention-vs-lrp.tex
@@ -286,57 +285,6 @@ The Jacobian lens tells what a head \emph{writes}.
 \item \textbf{Roles across tasks.} Does a head keep the same role on all 14 tasks?
 \end{itemize}
 \takeaway{Relevance to select the heads, the Jacobian lens to say what part of the task representation they transport.}
-\end{frame}
-
-% =====================================================================
-\appendix
-\begin{frame}{Backup: in your setting, relevance wins too}
-\textbf{Global head set, $K=20$}
-
-\vspace{0.6em}
-\begin{columns}[T]
-\column{0.5\textwidth}
-\centering\small
-\renewcommand{\arraystretch}{1.35}\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Relevance to & raw scores & ranks \\[-4pt]
- & {\scriptsize\color{gray}(your code)} & {\scriptsize\color{gray}(mine)} \\
-\midrule
-your intensional frame & \cv{0.50} & \cv{0.39} \\
-my task words & \cv{0.51} & \cv{0.31} \\
-\midrule
-\Sel & \multicolumn{2}{c}{\cv{0.47}} \\
-\bottomrule
-\end{tabular}
-
-\vspace{0.3em}
-\gnote{Columns: how head scores are averaged over tasks.}
-
-\column{0.46\textwidth}
-\begin{itemize}\spaced
-\item With your averaging, relevance beats my combination here too.
-\item The frame barely matters: the two head sets share 19 of 20 heads.
-\end{itemize}
-\end{columns}
-\takeaway{My TF-IDF word list can stand in for the hand-identified intensional frame.}
-\end{frame}
-
-% =====================================================================
-\begin{frame}{Backup: how LRP-T differs from your setup}
-\vspace{0.3em}
-\centering\small
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
-\toprule
- & Pham et al.\ (2026) & here \\
-\midrule
-Frame & intensional frame, by hand & instruction tokens matching the task's word list \\
-Global head set & raw scores averaged over tasks & ranks averaged over tasks \\
-Steering & DFV: each head's mean added to its output (released code) & each head's output replaced by its mean (adding: 3--5 points lower at $K=40$) \\
-AttnLRP & modified gradients (your App.~A) & the same rules, written as gradient hooks \\
-\bottomrule
-\end{tabular}
 \end{frame}
 
 \end{document}
